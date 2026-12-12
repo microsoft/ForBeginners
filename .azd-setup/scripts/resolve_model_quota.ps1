@@ -1,9 +1,14 @@
 param (
+    [ValidatePattern('\A[a-z][a-z0-9]*\z')]
     [string]$Location,
+    [ValidatePattern('\A[A-Za-z0-9][A-Za-z0-9._-]*\z')]
     [string]$Model,
+    [ValidateSet('OpenAI', 'Microsoft')]
     [string]$Format,
     [string]$DeploymentType,
+    [ValidateSet('AZURE_AI_AGENT_DEPLOYMENT_CAPACITY', 'AZURE_AI_EMBED_DEPLOYMENT_CAPACITY')]
     [string]$CapacityEnvVarName,
+    [ValidateRange(1, 2147483647)]
     [int]$Capacity
 )
 
@@ -36,7 +41,7 @@ if ($MissingParams.Count -gt 0) {
     exit 1
 }
 
-if ($DeploymentType -ne "Standard" -and $DeploymentType -ne "GlobalStandard") {
+if ($DeploymentType -cne "Standard" -and $DeploymentType -cne "GlobalStandard") {
     Write-Error "❌ ERROR: Invalid deployment type: $DeploymentType. Allowed values are 'Standard' or 'GlobalStandard'."
     exit 1
 }
@@ -46,7 +51,20 @@ $ModelType = "$Format.$DeploymentType.$Model"
 Write-Host "🔍 Checking quota for $ModelType in $Location ..."
 
 # Get model quota information
-$ModelInfo = az cognitiveservices usage list --location $Location --query "[?name.value=='$ModelType'] | [0]" --output json | ConvertFrom-Json
+$UsageJson = az cognitiveservices usage list --location $Location --output json
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Failed to retrieve model quota information."
+    exit 1
+}
+
+try {
+    $ModelInfo = $UsageJson | ConvertFrom-Json -ErrorAction Stop |
+        Where-Object { $_.name.value -ceq $ModelType } |
+        Select-Object -First 1
+} catch {
+    Write-Error "Failed to parse model quota information."
+    exit 1
+}
 if (-not $ModelInfo) {
     Write-Error "❌ ERROR: No quota information found for model: $Model in location: $Location for model type: $ModelType."
     exit 1
@@ -86,6 +104,10 @@ if ($Available -lt $Capacity) {
         }
         } while (-not $validInput)
         azd env set $CapacityEnvVarName $newCapacity
+        if ($LASTEXITCODE -ne 0) {
+            Write-Error "Failed to update deployment capacity."
+            exit 1
+        }
     } else { 
         # This case handles when $Available is 0 or less (though quota is typically non-negative).
         # Prompting for "between 1 and $Available" is not possible.
