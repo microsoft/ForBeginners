@@ -12,11 +12,13 @@
 
 > [!IMPORTANT]
 >
-> 🚨 **This repository is under active development and is not meant for public use - yet. This notice will be removed once we hit a stable version (ETA: Oct 17, 2025). Please wait to file issues until that time.**
+> **This repository is a learning sandbox, not a production-ready solution.** Review the prerequisites, costs and security settings before deploying. Please search existing issues before reporting bugs; report security concerns privately as described in [SECURITY.md](SECURITY.md).
 
 ## For Beginners: Template
 
-This project contains setup scripts and a customized version of the [get-started-with-ai-agents](https://github.com/Azure-Samples/get-started-with-ai-agents/tree/main) starter template for Azure AI Foundry.
+This project contains setup scripts and a customised version of the [get-started-with-ai-agents](https://github.com/Azure-Samples/get-started-with-ai-agents/tree/main) starter template for Microsoft Foundry. The deployable project is in `.azd-setup/`, not the repository root.
+
+Use this repository to explore an existing application, its infrastructure and its workshop customisations. For a structured introduction with guided exercises, follow [AZD for Beginners](https://github.com/microsoft/AZD-for-beginners).
 
 Our objectives are: 
 
@@ -26,20 +28,31 @@ Our objectives are:
 
 Note that this means the version of the template here may be different from the base starter template in terms of the default configuration used.
 
-_We encourage the community to fork and extend this repository for their own Azure AI Foundry workshops or learning journeys - and file issues with bugs or feedback._
+_We encourage the community to fork and extend this repository for their own Microsoft Foundry workshops or learning journeys, and to file issues with bugs or feedback._
 
 ## AZD For Beginners: Workshop
 
 Not familiar with [AZD templates](https://learn.microsoft.com/azure/developer/azure-developer-cli/azd-templates?tabs=csharp)? Explore the new [AZD For Beginners](https://github.com/microsoft/azd-for-beginners) curriculum for a step-by-step introduction to the [Azure Developer CLI](https://aka.ms/azd) and fundamentals of AZD templates.
 
-This _For Beginners Template_ project also powers the [AZD For AI Developers](https://github.com/microsoft/AZD-for-beginners/tree/main/workshop) workshop that is part of that curriculum. This of this template as a _learning sandbox_ where you can deconstruct a completely functioning template to figure out how it works. Then reconstruct it with your data, and customize it to your specific scenario or requirements!
+This project powers the [eight-module AZD for AI Developers workshop](https://github.com/microsoft/AZD-for-beginners/blob/main/workshop/README.md). Think of this template as a _learning sandbox_: explore its files, check its configuration, and then customise it for your own data and scenario.
+
+**Learn more about azd:** ForBeginners supplies the sandbox template; [AZD for Beginners](https://github.com/microsoft/AZD-for-beginners) supplies the full, structured, hands-on course. Start with [Chapter 1: Foundation](https://github.com/microsoft/AZD-for-beginners/blob/main/docs/chapter-01-foundation/README.md), or use the [local workshop guide](docs/index.md) to choose a topic.
+
+## Template baseline and validation
+
+The checked-in template identifies its upstream baseline as `get-started-with-ai-agents` 1.0.4. Workshop defaults and sample data intentionally differ from upstream. Regenerating from upstream `main` can introduce a newer SDK or template architecture; it is not an in-place update procedure.
+
+Read [the setup and deployment guide](scripts/README.md) before running scripts. The template declares azd >= 1.14.0; the separate, newer [Foundry extension workflow](https://github.com/microsoft/AZD-for-beginners/blob/main/docs/chapter-02-ai-development/microsoft-foundry-integration.md) requires azd >= 1.37.0. Installing that extension is not required by this template's existing Container Apps service.
+
+See [the validation report](VALIDATION_REPORT.md) for completed checks and remaining limitations. The repository includes a read-only PR validation workflow and a manual Pages publishing workflow; a maintainer must switch Pages from the legacy `gh-pages` source to GitHub Actions before using the latter.
 
 ## Related Resources
 
 1. [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/) - documentation & reference
 1. [Awesome AZD](https://aka.ms/awesome-azd) - template gallery for Azure
-1. [AI App Templates](https://ai.azure.com/templates) - curated for Azure AI Foundry
-1. [AZD For Beginners](https://github.com/microsoft/azd-for-beginners) - open-source curriculum 
+1. [AI App Templates](https://ai.azure.com/templates) - curated for Microsoft Foundry
+1. [AZD for Beginners](https://github.com/microsoft/AZD-for-beginners) - the full, structured, hands-on azd course
+1. [Workshop wrap-up and next steps](https://github.com/microsoft/AZD-for-beginners/blob/main/workshop/docs/instructions/7-Wrap-up.md) - continue learning after using this sandbox
 
 
 

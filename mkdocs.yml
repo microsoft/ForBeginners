@@ -9,7 +9,7 @@
 
 # General ...................................................
 site_name: AZD for AI Developers
-site_url: https://github.com/microsoft/forBeginners
+site_url: https://microsoft.github.io/ForBeginners/
 site_author: Microsoft
 site_description: >-
   "Get Started With Agents" AZD Template for 1P workshops and curricula
@@ -56,7 +56,6 @@ theme:
   # Theme Features ...............................................
   features:
     - navigation.instant
-    - #navigation.expand             # sidebar collapsible sections open
     - navigation.instant.progress   # load progress indicator
     - navigation.tracking           # tracks anchor tags in URL
     - navigation.tabs               # tabbed on desktop, single in mobile    
@@ -119,3 +118,10 @@ markdown_extensions:
 
 # Navigation  ...............................................
 nav:
+  - Home: index.md
+  - Workshop:
+      - Overview: guide/index.md
+      - Getting started: guide/01-Introduction/index.md
+      - Exploring the template: guide/02-Exploration/index.md
+      - Developing the application: guide/03-Development/index.md
+      - Customisation and next steps: guide/04-Customization/index.md
