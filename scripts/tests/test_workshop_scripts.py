@@ -63,6 +63,29 @@ class WorkshopScriptTests(unittest.TestCase):
         self.assertEqual(template.read_text(), "original template")
         self.assertFalse(self.log.exists(), result.stdout + result.stderr)
 
+    def test_setup_preserves_upstream_identity_authentication(self):
+        source = (
+            "param disableLocalAuth bool = true\n"
+            "resource aiServiceConnection 'example' = {\n"
+            "  authType: 'AAD'\n"
+            "  metadata: {}\n"
+            "}\n"
+        )
+        (self.bin / "azd").write_text(
+            '#!/bin/bash\n'
+            'if [ "$1" = init ]; then\n'
+            '  mkdir -p infra/core/ai\n'
+            "  cat > infra/core/ai/cognitiveservices.bicep <<'BICEP'\n"
+            f"{source}"
+            "BICEP\n"
+            "fi\n",
+            encoding="utf-8",
+        )
+        result = self.run_script("2-setup-azd")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        bicep = self.root / ".azd-setup/infra/core/ai/cognitiveservices.bicep"
+        self.assertEqual(bicep.read_text(), source)
+
     def test_failed_cleanup_preserves_environment_and_stops_before_logout(self):
         state = self.environment("workshop")
         result = self.run_script("3-teardown-azd")
