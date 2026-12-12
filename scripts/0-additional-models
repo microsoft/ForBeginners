@@ -15,13 +15,18 @@ NC='\033[0m' # No Color
 
 # Configuration
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$DIR/.."
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 INFRA_DIR="$REPO_ROOT/.azd-setup/infra"
 CONFIG_FILE="$SCRIPT_DIR/0-additional-models.json"
 MAIN_BICEP="$INFRA_DIR/main.bicep"
 PARAMS_FILE="$INFRA_DIR/main.parameters.json"
 
 echo -e "${BLUE}=== Adding Additional Model Deployments ===${NC}"
+
+if ! command -v jq >/dev/null 2>&1; then
+    echo -e "${RED}Error: jq is required to validate and update model configuration.${NC}"
+    exit 1
+fi
 
 # Check if configuration file exists
 if [[ ! -f "$CONFIG_FILE" ]]; then
@@ -65,16 +70,20 @@ else
     # Find the line after embedDeploymentCapacity parameter and add our parameter
     TEMP_FILE=$(mktemp)
     awk '
-    /param embedDeploymentCapacity int = 30/ {
+    /^param embedDeploymentCapacity int = / {
         print $0
         print ""
-        print "@description(\"Additional model deployments to create\")"
+        print "@description(\047Additional model deployments to create\047)"
         print "param additionalModelDeployments array = []"
         next
     }
     {print}
     ' "$MAIN_BICEP" > "$TEMP_FILE"
     mv "$TEMP_FILE" "$MAIN_BICEP"
+    if ! grep -q '^param additionalModelDeployments array' "$MAIN_BICEP"; then
+        echo -e "${RED}Error: Could not locate the embedding capacity parameter. Restore the backup before retrying.${NC}"
+        exit 1
+    fi
     echo -e "${GREEN}✓ Added additionalModelDeployments parameter${NC}"
 fi
 
@@ -93,12 +102,18 @@ else
         print "  additionalModelDeployments"
         print ")"
         # Skip the original concat block
-        while (getline && $0 !~ /^\)/) continue
+        while (getline) {
+            if ($0 ~ /\)[[:space:]]*$/) break
+        }
         next
     }
     {print}
     ' "$MAIN_BICEP" > "$TEMP_FILE"
     mv "$TEMP_FILE" "$MAIN_BICEP"
+    if ! grep -q '^  additionalModelDeployments$' "$MAIN_BICEP"; then
+        echo -e "${RED}Error: Could not update aiDeployments. Restore the backup before retrying.${NC}"
+        exit 1
+    fi
     echo -e "${GREEN}✓ Updated aiDeployments variable${NC}"
 fi
 

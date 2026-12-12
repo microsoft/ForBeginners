@@ -29,6 +29,12 @@ print_error() {
 
 echo "→ Checking prerequisites..."
 
+if [ -f ".azd-setup/azure.yaml" ]; then
+    print_error "A template already exists in .azd-setup. Setup would overwrite workshop customisations."
+    echo "Use the existing template, or back it up and explicitly remove it before regenerating."
+    exit 1
+fi
+
 # Check if azd is installed
 if ! command -v azd >/dev/null 2>&1; then
     print_error "Azure Developer CLI (azd) is not installed"
