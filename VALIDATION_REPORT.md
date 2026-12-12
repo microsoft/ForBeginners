@@ -10,7 +10,7 @@ This report distinguishes completed checks from blocked work. It does not certif
 - Fixed reproducible root-script defects: incorrect customiser paths, truncated Bicep output, unsafe regeneration and loss of state after failed or ambiguous teardown.
 - Reconciled the two Python dependency manifests without migrating SDK generations or duplicating the open aiohttp PR.
 - Five isolated script regression tests pass. Bash/PowerShell parse checks pass. Bicep compiles with existing warnings, and an isolated Azure provision preview succeeds without creating the disposable resource group.
-- Full deployment, application verification/redeployment/cleanup, container builds, strict MkDocs build, complete security scanners, frozen-branch checks and per-PR runtime checks remain outstanding. Do not interpret previews or import checks as end-to-end validation.
+- Six frozen-branch previews also pass in isolated copies without creating their disposable resource groups. Full deployment, application verification/redeployment/cleanup, container builds, strict MkDocs builds, complete security scanners and per-PR runtime checks remain outstanding. Do not interpret previews or import checks as end-to-end validation.
 
 ## Inventory and upstream drift
 
@@ -99,7 +99,8 @@ Statuses below apply to the stated check only, not the whole platform.
 | Site publishing | Configuration added, not deployed | Manual pinned workflow builds an artifact and deploys only from main | Maintainer must switch Pages source from legacy gh-pages to GitHub Actions and review environment protection |
 | CodeQL | Blocked on remote analysis/settings | Broadened stored config to Python/scripts/frontend; dynamic default setup observed | Config use and successful current-head analysis not established; settings query returned 403; do not add conflicting advanced workflow blindly |
 | Full-history secret scan / dependency audits | Not run | Existing alert metadata reviewed | gitleaks/trufflehog, pip-audit/npm audit and IaC security scanner not completed |
-| Frozen branches / open PRs | Not run | Read-only branch/diff inventory complete | No frozen branch modified; per-branch/PR strict build and preview evidence remain outstanding |
+| Frozen branches | Working: six isolated previews only | Six event/release/model snapshots: `azd provision --preview --no-prompt` exits 0; disposable groups absent afterward | Historical parked branch has no azure.yaml; strict site builds remain outstanding; no branch modified |
+| Open PRs | Not run | Read-only diff inventory complete | Per-PR install, build, application and affected template checks remain outstanding |
 
 The regression tests reproduce and cover preservation of the Bicep resource tail, customisation rerun behaviour, refusal to overwrite a template, preservation of failed cleanup state, and refusal to choose among multiple environments.
 
@@ -126,19 +127,21 @@ Counts compare remote branch snapshots to the reviewed main commit. Purposes mar
 | Branch | Ahead / behind main | Purpose | Build / preview |
 |---|---|---|---|
 | main | 0 / 0 | Default | Main-snapshot checks above |
-| aitour26-demos | 1 / 18 | AI Tour demos, inferred | Not run |
-| for-release-1.0.4 | 0 / 18 | Release snapshot, inferred | Not run |
-| models-for-beginners | 0 / 13 | Companion-course variant, inferred | Not run |
-| msbuild26-hosted | 0 / 2 | Build hosted workshop, inferred | Not run |
-| msignite25-lab516 | 0 / 25 | Ignite LAB516; matching Skillable note exists | Not run |
-| msignite25-prel13 | 34 / 25 | Ignite PREL13; matching Skillable note exists | Not run |
-| parked-v1/pre-Aug-2025 | 0 / 46 | Historical snapshot, inferred | Not run |
+| aitour26-demos | 1 / 18 | AI Tour demos, inferred | Preview passes: 39.2 seconds; strict build not run |
+| for-release-1.0.4 | 0 / 18 | Release snapshot, inferred | Preview passes: 86.5 seconds; strict build not run |
+| models-for-beginners | 0 / 13 | Companion-course variant, inferred | Preview passes: 23.5 seconds; strict build not run |
+| msbuild26-hosted | 0 / 2 | Build hosted workshop, inferred | Preview passes: 23.5 seconds; strict build not run |
+| msignite25-lab516 | 0 / 25 | Ignite LAB516; matching Skillable note exists | Preview passes: 24.0 seconds; strict build not run |
+| msignite25-prel13 | 34 / 25 | Ignite PREL13; matching Skillable note exists | Preview passes: 40.2 seconds; strict build not run |
+| parked-v1/pre-Aug-2025 | 0 / 46 | Historical snapshot, inferred | No azure.yaml in snapshot; preview not applicable; strict build not run |
 | gh-pages | No common ancestor | Published site | Pages API reports built; freshness unverified |
 | alert-autofix-10 | 0 / 3 | Automated-fix branch | Not run |
 | copilot/fix-codeql-workflow-failure | 0 / 4 | Merged fix branch | Not run |
 | fix/s360-quota-command-injection | 0 / 1 | Merged fix branch | Not re-reported |
 | Dependabot aiohttp branch | 1 / 2 | PR 42 | Not applied |
 | Dependabot Vite branch | 1 / 2 | PR 43 | Not applied |
+
+Frozen-branch previews used azd 1.40.2 in Sweden Central and temporary private snapshots, not branch checkouts or edits. Each uniquely scoped resource group was verified absent before and after the preview. No application deployment or teardown was run. The parked snapshot contains MkDocs configuration and requirements but no azd project.
 
 ## Findings and disposition
 
@@ -177,7 +180,7 @@ Follow [SECURITY.md](SECURITY.md) and [MSRC](https://msrc.microsoft.com/create-r
 
 ## Azure cost and cleanup record
 
-No application deployment or chargeable resource creation was attempted. The isolated preview succeeded and the uniquely named disposable resource group was verified absent afterward. Region: Sweden Central; azd: 1.40.2. No live endpoint, agent response, monitoring, redeployment or teardown duration exists to report.
+No application deployment or chargeable resource creation was attempted. The isolated main preview and six frozen-branch previews succeeded; each uniquely named disposable resource group was verified absent before and afterward. Region: Sweden Central; azd: 1.40.2. No live endpoint, agent response, monitoring, redeployment or teardown duration exists to report.
 
 The next Azure stage must use only the approved identity and newly dedicated disposable scope, preview before up, record each step's duration, then run `azd down --force --purge` and verify no resources remain in that scope. Do not publish identifying account or environment details.
 
@@ -185,4 +188,4 @@ The next Azure stage must use only the approved identity and newly dedicated dis
 
 Keep the separate maintainer action list outside this public report. No merge, close, reject, comment, issue/advisory or settings mutation was performed.
 
-Before calling the eight-phase task complete: establish missing local tooling through the privately approved configuration; run strict MkDocs/browser/container checks, full scanners, frozen-branch and per-PR checks; complete an approved end-to-end deployment/verification/redeployment/cleanup; confirm successful CI/CodeQL and review Pages settings. Create only approved issues/advisories and publish the requested PR with explicit limitations and no Agent assessment block.
+Before calling the eight-phase task complete: establish missing local tooling through the privately approved configuration; run strict MkDocs/browser/container checks, full scanners, frozen-branch site builds and per-PR checks; complete an approved end-to-end deployment/verification/redeployment/cleanup; confirm successful CI/CodeQL and review Pages settings. Create only approved issues/advisories and publish the requested PR with explicit limitations and no Agent assessment block.
