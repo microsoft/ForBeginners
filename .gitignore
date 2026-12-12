@@ -26,6 +26,11 @@ MANIFEST
 
 # Environments
 .env
+.env*
+!.env.sample
+!.env.example
+*.publishsettings
+*.publishSettings
 .venv
 env/
 venv/
@@ -52,3 +57,6 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+
+# Documentation build output
+site/
