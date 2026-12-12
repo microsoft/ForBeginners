@@ -8,9 +8,9 @@ This report distinguishes completed checks from blocked work. It does not certif
 
 - Corrected expired README guidance, current-product terminology, workshop/course routes, site navigation and canonical URL.
 - Fixed reproducible root-script defects: incorrect customiser paths, truncated Bicep output, unsafe regeneration and loss of state after failed or ambiguous teardown.
-- Reconciled the two Python dependency manifests without migrating SDK generations or duplicating the open aiohttp PR.
-- Five isolated script regression tests pass. Bash/PowerShell parse checks pass. Bicep compiles with existing warnings, and an isolated Azure provision preview succeeds without creating the disposable resource group.
-- Six frozen-branch previews also pass in isolated copies without creating their disposable resource groups. Full deployment, application verification/redeployment/cleanup, container builds, strict MkDocs builds, complete security scanners and per-PR runtime checks remain outstanding. Do not interpret previews or import checks as end-to-end validation.
+- Migrated to current Foundry versioned agents and conversations/Responses, retaining File Search and optional Azure AI Search. Versioned chat and embedding defaults meet the verified eight-month retirement horizon; live grounding and compatibility still need deployment proof.
+- Six isolated script regressions and 14 migrated-runtime tests pass. Linux dependency checks and Gunicorn configuration pass. Windows/Linux app/test environment audits and the 29-package site dependency closure report zero known OSV advisory instances after targeted updates. The current site builds strictly; rendering and search work in the browser.
+- Six frozen-branch site builds and six isolated provision previews pass. Reachable-history and changed-worktree Gitleaks scans report no findings. Full deployment, application verification/redeployment/cleanup, container builds, npm checks and successful remote CI/CodeQL remain outstanding. Do not interpret previews or import checks as end-to-end validation.
 
 ## Inventory and upstream drift
 
@@ -31,10 +31,10 @@ The [upstream blob comparison](VALIDATION_UPSTREAM_DRIFT.csv) maps `.azd-setup/`
 
 | Intentional or unresolved difference | Evidence / action |
 |---|---|
-| Vendored template 1.0.4 versus upstream 2.5.0 | Workshop wrapper is intentional; a wholesale SDK/API migration is not part of this fix |
+| Vendored template 1.0.4 versus upstream 2.5.0 | Workshop wrapper and origin metadata remain; a separately approved bounded SDK/API migration is now included to avoid the classic service retirement |
 | azd >= 1.14.0 | Matches upstream's declared template minimum; newer Foundry extension flow has a separate >= 1.37.0 prerequisite |
 | Model/environment defaults | Raw Bicep, azd parameter overrides and regeneration choices differ; the deployment guide now distinguishes them |
-| SDK generation | Retain Azure AI Projects 1.0.0b11 and Agents 1.0.0; upstream now uses newer Projects APIs that require migration work |
+| SDK generation | Migrated to Azure AI Projects 2.3.0 and OpenAI 2.54.0; versioned agents and conversations/Responses replace classic assistants/threads/runs; inherited evaluation examples are explicitly unmigrated |
 | Dependency install paths | Align pyproject with requirements, including direct dotenv and OpenTelemetry API imports; do not silently select a newer SDK through an unbounded editable install |
 | Data and root workshop tooling | Zava/Skillable and MkDocs wrapper are local workshop additions, not upstream starter features |
 
@@ -71,12 +71,12 @@ All open issues and issues closed since 13 September 2026 were queried. Both set
 
 | # | Title | Type | CI observed | Conflicts | Risk | Recommended action |
 |---|---|---|---|---|---|---|
-| [42](https://github.com/microsoft/ForBeginners/pull/42) | aiohttp 3.13.3 to 3.14.1 | Dependabot | CLA success; CodeQL neutral; no functional build evidence | Mergeable/clean at review | Medium | Leave open; affected Python/runtime/template checks required; coordinate manifest reconciliation |
+| [42](https://github.com/microsoft/ForBeginners/pull/42) | aiohttp 3.13.3 to 3.14.1 | Dependabot | CLA success; CodeQL neutral; no branch-specific functional build evidence | Clean against main; three-way merge simulation conflicts with this update's reconciled manifests | Medium | Proposed 3.14.1 is superseded by this update's audited 3.14.4; maintainer reconciliation needed, no merge/closure approved |
 | [43](https://github.com/microsoft/ForBeginners/pull/43) | Vite 6.4.1 to 6.4.3 | Dependabot | CLA success; CodeQL neutral; no frontend build evidence | Mergeable/clean at review | Medium pending build | Leave open; frozen-lockfile install, typecheck, frontend and affected template checks required |
 
 Both have existing dependency/language labels, no assignee, no submitted reviews/comments and no linked closing issue. They were inactive for 178 and 165 days respectively at review. Staleness is not a reason to close them.
 
-PR 42 is a minor update with documented upstream behavioural changes; PR 43 is a patch update that also refreshes transitive lockfile entries. Release notes were inspected, but neither PR was applied or functionally retested. No comments, reviews, labels, merges, closures or rejections were posted.
+PR 42 is a minor update with documented upstream behavioural changes; its proposed version is below the security-fixed 3.14.4 selected and audited here. PR 43 is a patch update that also refreshes transitive lockfile entries. Release notes were inspected. A local `git merge-tree --write-tree` simulation of PR 42 against this update conflicts; no branch or worktree was merged and no install was attempted from that conflicted result. PR 43's frontend install/build remains blocked on private npm routing. No comments, reviews, labels, merges, closures or rejections were posted.
 
 ## Validation results
 
@@ -84,29 +84,48 @@ Statuses below apply to the stated check only, not the whole platform.
 
 | Area | Status | Command / evidence | Limitations |
 |---|---|---|---|
-| Root script safeguards | Working | `python -m unittest discover -s scripts/tests -v`: five tests pass | Local temporary fixtures and CLI/jq doubles; no live auth/logout/deletion |
-| Bash syntax | Working | `bash -n` on ten scripts | Not ShellCheck or complete runtime validation |
+| Root script safeguards | Working | `python -m unittest discover -s scripts/tests -v`: six tests pass, including upstream identity-authentication preservation | Local temporary fixtures and CLI/jq doubles; no live auth/logout/deletion |
+| Bash syntax / lint | Working with lower-severity findings | `bash -n` on ten scripts; ShellCheck error-severity check exits 0 after targeted corrections | Eight style/information/warning findings remain; not complete runtime validation; LF checkout rules added |
 | PowerShell syntax and model-quota tests | Working | AST parsing: seven files, zero syntax errors; existing Pester suite: 11 passed, zero failed | Quota tests mock both CLIs; not a live hook/deployment test |
 | PowerShell static analysis | Works with findings | PSScriptAnalyzer 1.25.0: 71 warnings, six informational records, no error-severity records | Existing global variables, Write-Host, encoding and whitespace findings are not rewritten wholesale |
-| Python dependency paths | Working for resolution/import checks | Isolated Python 3.13.14 install and `pip check`; 17 matching direct declarations; API modules and SDK symbols import | Transitive dependencies are not locked; Windows cannot import Unix-only Gunicorn worker dependency `fcntl`; no live agent/API test |
-| MkDocs configuration | Working: static checks only | All six pages map to nav; relative paths resolve; empty feature entry and duplicate requirement removed | Strict build/serve/browser checks await documentation tooling |
-| MkDocs strict build | Blocked | `python -m mkdocs --version`: module missing in parent environment | Package configuration is being arranged privately; do not claim a build passed |
-| Bicep | Works with existing warnings | `az bicep build --file .azd-setup/infra/main.bicep --stdout`: exit 0 | Existing nullability, dashboard schema and linter warnings remain; no API-version-wide audit or PSRule/Checkov run |
-| Azure preflight | Working: read-only scope check | Requested identities matched in both CLIs; four documented model/version pairs listed in Sweden Central | Availability listing is not quota, permission or deployment success |
-| Provision preview | Working: isolated copy only | azd 1.40.2, Sweden Central, `azd provision --preview --no-prompt`: exit 0, 35.6 seconds; resource plan observed | No up, deployed endpoint, grounded answer, tracing test or redeployment |
+| Python dependency paths / migrated runtime | Working for isolated checks | Windows Python 3.13.14 and Linux Python 3.13.18 installs pass `pip check` and `python -m unittest discover -s .azd-setup/src/tests -v` (14 tests each); Linux `python -m gunicorn --check-config api.main:create_app` passes from `src` | Linux checks use a cached official Python container with read-only source, ephemeral executable venv/cache and no Azure credentials; not the complete application image or a live agent test; Python minimum is now 3.11 |
+| MkDocs configuration and browser | Working | Six pages map to nav; relative paths resolve; images/styles load; search returns four matching documents for `sandbox`; no horizontal overflow in checked desktop view | Actual site pages contain no code fences, so code-copy interaction is not applicable; local HTTP server stopped after checks |
+| MkDocs strict build / dependencies | Working | Material 9.8.2, PyMdown Extensions 13.1.2; `python -m mkdocs build --strict`: exit 0; OSV-backed pip-audit of the 29-package documented dependency closure: zero known advisory instances after fixing six | Validation-tool dependencies are excluded from that closure; new Material prints an end-of-life notice for 5 May 2027, requiring future maintainer planning |
+| Bicep | Works with existing warnings | Final `az bicep build --file .azd-setup/infra/main.bicep --stdout`: exit 0, 73 diagnostic lines | Existing nullability, dashboard schema and linter warnings remain; no API-version-wide audit |
+| Azure preflight | Working: read-only scope check | Approved identities reverified privately in both CLIs; selected model/version pairs listed in Sweden Central | Availability listing is not quota, permission or deployment success |
+| Provision preview | Working: isolated copies only | azd 1.40.2, Sweden Central, `azd provision --preview --no-prompt`: original main 35.6 seconds; final migrated-model snapshot 88.1 seconds; both exit 0 | No up, deployed endpoint, grounded answer, tracing test or redeployment |
 | Azure cleanup | Not applicable to preview | Unique disposable resource group absent before and after preview | No `azd down` was needed/run; no claim about pre-existing resources elsewhere |
-| Dev containers | Not run | Docker daemon available; configurations inspected | No build or post-create verification |
+| Dev containers / application image | Blocked | Docker daemon and cached official Node container run; Node probe reports 26.15.0 | Neither host nor container has a selected private npm route; no public fallback, image build or post-create claim; application Node 22 not validated by that probe |
 | Site publishing | Configuration added, not deployed | Manual pinned workflow builds an artifact and deploys only from main | Maintainer must switch Pages source from legacy gh-pages to GitHub Actions and review environment protection |
 | CodeQL | Blocked on remote analysis/settings | Broadened stored config to Python/scripts/frontend; dynamic default setup observed | Config use and successful current-head analysis not established; settings query returned 403; do not add conflicting advanced workflow blindly |
-| Full-history secret scan / dependency audits | Not run | Existing alert metadata reviewed | gitleaks/trufflehog, pip-audit/npm audit and IaC security scanner not completed |
-| Frozen branches | Working: six isolated previews only | Six event/release/model snapshots: `azd provision --preview --no-prompt` exits 0; disposable groups absent afterward | Historical parked branch has no azure.yaml; strict site builds remain outstanding; no branch modified |
+| Backend CI configuration | Added, not remotely executed | Pinned read-only workflow adds runtime install, dependency consistency, 14 tests and Gunicorn configuration checks on Python 3.11 and 3.13; YAML/matrix check passes | Current local evidence is Windows/Linux Python 3.13; minimum-version CI execution remains outstanding |
+| Full-history / changed-tree secret scan | Working for stated scope | Official Gitleaks 8.30.1 release archive checksum verified; `gitleaks git --log-opts=--all --redact=100` and `gitleaks dir . --redact=100`: zero findings, exit 0 | Scanner results do not prove that no secret exists; no real secret identified for rotation |
+| Python / npm dependency audits | Python remediated; npm blocked | Baseline app/test environment had 103 advisory instances across five components; after compatible runtime updates and locally patching pip, Windows and Linux installed environments each re-audit with zero known OSV advisory instances | Counts are not distinct CVEs or proof of exploitability; local validation pip is not an app requirement; no npm audit, image/OS audit or full-repository clean claim |
+| IaC security scan | Works with findings and coverage gaps | Checkov 3.4.14 baseline and final changed Bicep: each one passed, four failed, three parser gaps; 103 resources in final summary | Hardening/SLA findings are not exploit determinations; raw findings retained privately; parser gaps limit coverage |
+| Frozen branches | Working: six builds and six previews | Six event/release/model snapshots: strict site build and provision preview exit 0; disposable groups absent afterward | Historical parked build requires public-CDN package assets and is blocked by private-only routing; it has no azure.yaml; no branch modified |
 | Open PRs | Not run | Read-only diff inventory complete | Per-PR install, build, application and affected template checks remain outstanding |
 
-The regression tests reproduce and cover preservation of the Bicep resource tail, customisation rerun behaviour, refusal to overwrite a template, preservation of failed cleanup state, and refusal to choose among multiple environments.
+The six root-script regressions cover preservation of the Bicep resource tail, customisation rerun behaviour, refusal to overwrite a template, failed cleanup state, ambiguous environments and upstream identity authentication. The 14 offline runtime tests cover current agent creation, File Search versus configured Azure AI Search, citations/stream shapes, conversations and rejection of classic assistant references. They do not prove live service behaviour.
+
+### Model lifecycle and migration boundaries
+
+The verification date is 12 December 2026; the required eight-month horizon ends on 12 August 2027. The [official retirement schedule](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule) and regional catalogue supplied published dates, rather than an assumption that an unspecified date is safe.
+
+| Model / version | Published retirement | Decision |
+|---|---|---|
+| GPT-5.4-mini `2026-03-17` | 21 September 2027 | Selected chat default; beyond the horizon |
+| text-embedding-3-small version `1` | 9 February 2028 | Retained embedding default with 100 dimensions matching bundled vectors |
+| GPT-4o-mini `2024-07-18`, GPT-4.1 variants `2025-04-14`, GPT-4o `2024-11-20` | 14 April 2027 | Removed from active model defaults/examples because they fail the horizon |
+| o3-mini / o4-mini | 19 November 2026 | Removed retired optional deployment examples |
+| model-router `2025-05-19` | 27 January 2027 | Removed short-horizon optional deployment example |
+
+Selected model versions were listed in Sweden Central, and the [agent capability table](https://learn.microsoft.com/azure/foundry/agents/concepts/limits-quotas-regions) supports the retained grounding tools. Neither observation proves available quota or a working deployment. Classic Agents retires on 31 March 2027, prompting the approved [current API migration](https://learn.microsoft.com/azure/foundry/agents/how-to/migrate), not just a model-pin change.
+
+The azd parameters use GlobalStandard capacities 80 chat / 50 embeddings; raw Bicep defaults are 30 / 30. Regeneration uses 100 / 50 and enables Search, tracing and content recording; the checked-in defaults disable these options. Regeneration now preserves upstream identity authentication. The runtime needs Foundry User access, uses versioned agents and conversations/Responses, rejects classic agent IDs and starts fresh conversations for classic thread cookies. Existing agent references must be `name:version`. Classic evaluation/red-teaming material remains a marked compatibility boundary; automatic classic evaluation calls were removed. Live identity, grounding, streaming and tracing remain unverified.
 
 ### External links
 
-The initial root/site URL pass followed redirects and returned HTTP 200 for 36 URLs, including nine proposed chapter/workshop routes. Eleven redirects were recorded. A subsequent pass over the edited root/site/deployment/data guidance checked 27 distinct Markdown URL targets, all HTTP 200. This does not certify every fragment, JS-rendered page, inherited template document or subsequent target change.
+The initial root/site URL pass followed redirects and returned HTTP 200 for 36 URLs, including nine proposed chapter/workshop routes. Eleven redirects were recorded. A subsequent pass over the edited root/site/deployment/data guidance checked 27 distinct Markdown URL targets, all HTTP 200. Rendered-site internal links and anchors were also checked: 124 targets, zero failures, accounting for the `/ForBeginners/` Pages base. The migration-guide pass identified and corrected one invalid evaluation URL; the final pass checked 48 distinct targets, all HTTP 200, with 33 redirects. These checks do not certify every fragment, JS-rendered page, inherited template document or subsequent target change.
 
 The added learning routes point to the real chapter files on companion-course main:
 
@@ -127,13 +146,13 @@ Counts compare remote branch snapshots to the reviewed main commit. Purposes mar
 | Branch | Ahead / behind main | Purpose | Build / preview |
 |---|---|---|---|
 | main | 0 / 0 | Default | Main-snapshot checks above |
-| aitour26-demos | 1 / 18 | AI Tour demos, inferred | Preview passes: 39.2 seconds; strict build not run |
-| for-release-1.0.4 | 0 / 18 | Release snapshot, inferred | Preview passes: 86.5 seconds; strict build not run |
-| models-for-beginners | 0 / 13 | Companion-course variant, inferred | Preview passes: 23.5 seconds; strict build not run |
-| msbuild26-hosted | 0 / 2 | Build hosted workshop, inferred | Preview passes: 23.5 seconds; strict build not run |
-| msignite25-lab516 | 0 / 25 | Ignite LAB516; matching Skillable note exists | Preview passes: 24.0 seconds; strict build not run |
-| msignite25-prel13 | 34 / 25 | Ignite PREL13; matching Skillable note exists | Preview passes: 40.2 seconds; strict build not run |
-| parked-v1/pre-Aug-2025 | 0 / 46 | Historical snapshot, inferred | No azure.yaml in snapshot; preview not applicable; strict build not run |
+| aitour26-demos | 1 / 18 | AI Tour demos, inferred | Strict build passes; preview passes: 39.2 seconds |
+| for-release-1.0.4 | 0 / 18 | Release snapshot, inferred | Strict build passes; preview passes: 86.5 seconds |
+| models-for-beginners | 0 / 13 | Companion-course variant, inferred | Strict build passes; preview passes: 23.5 seconds |
+| msbuild26-hosted | 0 / 2 | Build hosted workshop, inferred | Strict build passes; preview passes: 23.5 seconds |
+| msignite25-lab516 | 0 / 25 | Ignite LAB516; matching Skillable note exists | Strict build passes; preview passes: 24.0 seconds |
+| msignite25-prel13 | 34 / 25 | Ignite PREL13; matching Skillable note exists | Strict build passes; preview passes: 40.2 seconds |
+| parked-v1/pre-Aug-2025 | 0 / 46 | Historical snapshot, inferred | No azure.yaml; preview not applicable; markmap/CDN strict-build blocker |
 | gh-pages | No common ancestor | Published site | Pages API reports built; freshness unverified |
 | alert-autofix-10 | 0 / 3 | Automated-fix branch | Not run |
 | copilot/fix-codeql-workflow-failure | 0 / 4 | Merged fix branch | Not run |
@@ -141,7 +160,9 @@ Counts compare remote branch snapshots to the reviewed main commit. Purposes mar
 | Dependabot aiohttp branch | 1 / 2 | PR 42 | Not applied |
 | Dependabot Vite branch | 1 / 2 | PR 43 | Not applied |
 
-Frozen-branch previews used azd 1.40.2 in Sweden Central and temporary private snapshots, not branch checkouts or edits. Each uniquely scoped resource group was verified absent before and after the preview. No application deployment or teardown was run. The parked snapshot contains MkDocs configuration and requirements but no azd project.
+Frozen-branch previews used azd 1.40.2 in Sweden Central and temporary private snapshots, not branch checkouts or edits. Each uniquely scoped resource group was verified absent before and after the preview. Six strict builds used Material 9.6.20 with zero MkDocs warnings. No application deployment or teardown was run.
+
+The parked snapshot contains MkDocs configuration and requirements but no azd project. Its first strict build failed because the declared markmap plugin was absent. After private installation of plugin 2.5.2, source inspection confirmed that its actual markmap blocks trigger public CDN package-asset downloads. The retry was stopped before those downloads; no private route was guessed and the frozen branch was not edited.
 
 ## Findings and disposition
 
@@ -152,20 +173,27 @@ These are report priorities/classifications, not newly created GitHub labels. Ex
 | C1 | README | Expired date and conflicting issue policy | Content error | Medium | Fixed without claiming stability | None |
 | C2 | Root/site prose | Legacy branding and typo | Content error | Low | Updated current-product references in edited guidance; inherited corpus not comprehensively rewritten | None |
 | C3/C5 | README/site | Missing chapter routes; sparse/duplicate headings | Content completeness | Medium | Focused sandbox explanations and deep links added | None |
-| C4 | MkDocs | Wrong canonical URL, empty feature, duplicate pin | Docs site/config | Medium | Config corrected; strict build still outstanding | None |
+| C4 | MkDocs | Wrong canonical URL, empty feature, duplicate pin | Docs site/config | Medium | Config corrected; strict build and browser rendering/search pass | None |
 | C6 | Deployment guidance | Incomplete lifecycle/cost/security notes | Content error | Medium | Canonical root and template deployment guides revised; wider inherited pages require follow-up audit | None |
-| C7 | Python manifests | Different constraints per install path | Template drift | Medium | Reconciled, preserving existing SDK generation and aiohttp version | PR 42 context |
-| C8 | Root scripts | Wrong root path, truncated Bicep output, unsafe regeneration/cleanup failure handling | Bug | Medium | Minimal corrections and five isolated regressions | None |
+| C7 | Python manifests | Different constraints per install path | Template drift | Medium | Aligned current SDK and fixed runtime pins; isolated Windows/Linux checks and audits pass | PR 42 context; 3.14.1 superseded |
+| C8 | Root scripts | Wrong root path, truncated Bicep output, unsafe regeneration/cleanup failure handling | Bug | Medium | Minimal corrections and six isolated regressions; preserve upstream identity authentication | None |
 | C9/S2 | CI/CodeQL | Missing root validation/site pipeline; incomplete successful analysis evidence | CI/validation | Medium | Pinned workflows/config added; maintainer settings and successful remote run outstanding | None |
 | C10 | Zava | OS metadata and limited provenance explanation | Data hygiene | Low | Metadata removed; licence/trust guidance added | None |
-| C11 | Upstream | Intentional drift not documented | Template drift | Medium | Baseline and known customisations recorded; no speculative migration | None |
-| S1 | Dependencies | Existing alert backlog | Security maintenance | High, inherited ratings | Private alert review and validated updates still required; no new public vulnerability issue | PRs 42/43 are related, not a complete remediation |
+| C11 | Upstream | Intentional drift not documented | Template drift | Medium | Baseline/customisations recorded; separately approved bounded current API migration implemented and tested offline | None |
+| M1 | Models / agent API | Retired or short-horizon defaults; classic service retires before required horizon | Template drift | High | Replace active model examples and migrate current agent API; published lifecycle dates pass, live service validation pending | None; user-approved scope expansion |
+| S1 | Dependencies | Existing alert backlog | Security maintenance | High, inherited ratings | Site closure and Windows/Linux app/test audits rechecked with zero known OSV advisory instances after compatible updates; npm still blocked | PR 42 superseded pin; PR 43 untested |
 
 No finding has yet been confirmed to require an upstream issue. Do not file speculative reports against the upstream starter or companion course.
 
 ## Public-safe security summary
 
 A bounded read-only security review established no new high-confidence exploitable application vulnerability. This is not equivalent to a full security assessment or a clean scan.
+
+The additional migration review likewise reported no new high-confidence exploitable vulnerability:
+
+| # | Severity | File | Lines | Vulnerability | Confidence |
+|---|----------|------|-------|---------------|------------|
+| None | N/A | N/A | N/A | No new high-confidence exploitable finding in the bounded migration review | N/A |
 
 | ID | Area | Finding | Severity | CVE or CWE | Mitigation | Disclosure route |
 |---|---|---|---|---|---|---|
@@ -174,13 +202,17 @@ A bounded read-only security review established no new high-confidence exploitab
 
 Dependabot alerts/security updates, CodeQL default setup, secret scanning and push protection are enabled. Default Actions token permissions are read-only. Alert metadata showed zero open/ten fixed CodeQL alerts and no secret alerts returned; none of those counts establishes successful full coverage. Private vulnerability reporting and AI secret detection are disabled optional settings, not proven vulnerabilities.
 
-Ignore rules now cover `.azure/`, `.env*` with explicit sample exceptions and publishing profiles. No secrets or exploitable details are included here. No real secret was identified for rotation and no advisory was created. Full-history scanning remains outstanding: a non-shallow clone with 59 reachable commits is not evidence that those commits were scanned.
+Ignore rules now cover `.azure/`, `.env*` with explicit sample exceptions and publishing profiles. No secrets or exploitable details are included here. Gitleaks scanned reachable history and the changed worktree with no findings; no real secret was identified for rotation and no advisory was created.
+
+The documented-site dependency closure now has zero known OSV advisory instances after six were remediated. Updated Windows/Linux app/test environments also report zero after compatible aiohttp, Starlette/FastAPI, OpenTelemetry and setuptools updates and a local validation-pip update. Dependency advisory counts are not new exploitable-code findings, nor a claim that the entire repository is vulnerability-free. Checkov found four baseline hardening/SLA failures and three parser gaps; those require contextual maintainer review, not an automatic production-readiness claim.
+
+A separate private remediation ledger records the 53 distinct baseline application/test advisories, their CVE aliases, affected and fixed versions, validated installed versions and severity from the GitHub Advisory Database. Raw advisory records are not included in this public report; remaining repository alert counts still refer to default-branch state, not an automatically cleared backlog.
 
 Follow [SECURITY.md](SECURITY.md) and [MSRC](https://msrc.microsoft.com/create-report) for private disclosure.
 
 ## Azure cost and cleanup record
 
-No application deployment or chargeable resource creation was attempted. The isolated main preview and six frozen-branch previews succeeded; each uniquely named disposable resource group was verified absent before and afterward. Region: Sweden Central; azd: 1.40.2. No live endpoint, agent response, monitoring, redeployment or teardown duration exists to report.
+No application deployment or chargeable resource creation was attempted. The isolated main preview, final migrated-model preview (88.1 seconds) and six frozen-branch previews succeeded; each uniquely named disposable resource group was verified absent before and afterward. Region: Sweden Central; azd: 1.40.2. No live endpoint, agent response, monitoring, redeployment or teardown duration exists to report.
 
 The next Azure stage must use only the approved identity and newly dedicated disposable scope, preview before up, record each step's duration, then run `azd down --force --purge` and verify no resources remain in that scope. Do not publish identifying account or environment details.
 
@@ -188,4 +220,4 @@ The next Azure stage must use only the approved identity and newly dedicated dis
 
 Keep the separate maintainer action list outside this public report. No merge, close, reject, comment, issue/advisory or settings mutation was performed.
 
-Before calling the eight-phase task complete: establish missing local tooling through the privately approved configuration; run strict MkDocs/browser/container checks, full scanners, frozen-branch site builds and per-PR checks; complete an approved end-to-end deployment/verification/redeployment/cleanup; confirm successful CI/CodeQL and review Pages settings. Create only approved issues/advisories and publish the requested PR with explicit limitations and no Agent assessment block.
+Before calling the eight-phase task complete: establish a private npm route for frontend/container checks and npm audit; complete live validation of the implemented model/SDK migration and per-PR checks; complete an approved end-to-end deployment/verification/redeployment/cleanup; confirm successful CI/CodeQL and review Pages settings. Create only approved issues/advisories and publish the requested PR with explicit limitations and no Agent assessment block.

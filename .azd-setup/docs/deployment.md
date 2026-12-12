@@ -6,9 +6,11 @@ For the complete workshop lifecycle, read the [sandbox setup and cleanup guide](
 
 ## Prerequisites
 
-Use Azure Developer CLI (azd) 1.40.2 or later for this guide, plus Azure CLI and the tools described in the development container. Version 1.40.2 was used for the provision-preview check; the template's historical declared minimum of 1.14.0 was not validated against these instructions. Use an account that can create resources and assign roles at the required scope; Contributor alone does not grant role-assignment permission.
+Use Azure Developer CLI (azd) 1.40.2 or later for this guide, plus Azure CLI, Python 3.11 or later and the tools described in the development container. Version 1.40.2 was used for the provision-preview check; the template's historical declared minimum of 1.14.0 was not validated against these instructions. Use an account that can create resources and assign roles at the required scope; Contributor alone does not grant role-assignment permission.
 
 Choose a dedicated disposable environment and review [Chapter 6: Pre-Deployment Validation](https://github.com/microsoft/AZD-for-beginners/blob/main/docs/chapter-06-pre-deployment/README.md) for model versions, deployment SKUs, regional availability and quota. Examples are not guarantees of capacity in your subscription.
+
+The runtime uses the current Foundry Agents API and requires Foundry User access to the project. Its default GPT-5.4-mini `2026-03-17` and optional text-embedding-3-small version `1` passed the eight-month retirement-date check on 12 December 2026; recheck the [model schedule and exact defaults](../../scripts/README.md#set-up-the-environment) before use. Classic assistant IDs cannot be reused, and inherited classic evaluation examples are not current runnable instructions.
 
 ## Set up
 

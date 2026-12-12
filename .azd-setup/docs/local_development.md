@@ -4,7 +4,7 @@ This guide helps you set up a local development environment to test and modify t
 
 ## Prerequisites
 
-- Python 3.8 or later
+- Python 3.11 or later (the application container uses Python 3.13)
 - [Node.js](https://nodejs.org/) (v20 or later)
 - [pnpm](https://pnpm.io/installation)
 - An Azure deployment of the application (completed via `azd up`)
@@ -48,6 +48,8 @@ pnpm run setup
 ### 4. Environment Configuration
 
 Fill in the environment variables in `.env` file in the `src` directory.
+
+Use an account-based Foundry project endpoint, such as `https://<account>.services.ai.azure.com/api/projects/<project>`. Set `AZURE_AI_AGENT_NAME` and `AZURE_AI_AGENT_DEPLOYMENT_NAME`. An optional `AZURE_EXISTING_AGENT_ID` must be a current agent's `name:version`, not a classic `asst_...` identifier. See [model and migration settings](deploy_customization.md#customizing-model-deployments).
 
 ## Running the Development Server
 
@@ -113,7 +115,7 @@ Start with `AgentPreview.tsx` to understand how the frontend communicates with t
 
 To customize agent instructions or tools when creating **new agents**, modify the agent creation logic in `src/gunicorn.conf.py`:
 
-- **Agent Instructions**: Update the `instructions` variable in the `create_agent()` function (around line 175)
+- **Agent Instructions**: Update the `instructions` variable in the `create_agent()` function
 - **Agent Tools**: Modify the `get_available_tool()` function to add or change tools available to the agent
 - **Agent Model**: Change the model by updating the `AZURE_AI_AGENT_DEPLOYMENT_NAME` environment variable
 
@@ -126,7 +128,9 @@ To customize agent instructions or tools when creating **new agents**, modify th
 3. Select your agent
 4. Update instructions, tools, or settings directly in the UI
 
-This approach is safer for existing agents as it preserves the agent's conversation history and avoids potential conflicts with running instances.
+The current API creates immutable agent versions. Select the intended version explicitly using `AZURE_EXISTING_AGENT_ID=name:version`, then restart the app. Conversations are separate resources; classic thread history is not migrated. The `/agent` response, chat endpoints, cookies, citation display, and SSE event types remain compatible with the existing frontend.
+
+Conversation items do not always include a creation timestamp. In that case history returns an empty `created_at` string instead of inventing a message time.
 
 ## File Management and Agent Recreation
 

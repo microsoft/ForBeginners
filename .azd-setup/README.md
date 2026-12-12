@@ -12,9 +12,9 @@ The agent leverages the Foundry Agent Service and utilizes file search for knowl
 
 This solution deploys a web-based chat application with an AI agent running in Azure Container App.
 
-The agent leverages the Foundry Agent Service and utilizes Azure AI Search for knowledge retrieval from uploaded files, enabling it to generate responses with citations. The solution also includes built-in monitoring capabilities with tracing to ensure easier troubleshooting and optimized performance.
+The agent uses Foundry Agent Service with File Search by default, or optional Azure AI Search, to retrieve knowledge and generate responses with citations. Monitoring and tracing are optional.
 
-This solution creates an Microsoft Foundry project and Azure AI services. More details about the resources can be found in the [resources](#resources) documentation. There are options to enable logging, tracing, and monitoring.
+This solution creates a Microsoft Foundry project and Azure AI services. More details about the resources can be found in the [resources](#resources) documentation. The application uses Azure AI Projects 2.3.0 with versioned agents and the conversations/Responses API; see the [migration boundaries](docs/local_development.md).
 
 Instructions are provided for deployment through GitHub Codespaces, VS Code Dev Containers, and your local development environment.
 
@@ -30,7 +30,7 @@ The app code runs in Azure Container App to process the user input and generate 
 The AI agent uses file search or Azure AI Search to retrieve knowledge from uploaded files.
 
 - **[Customizable AI Model Deployment](./docs/deploy_customization.md#customizing-model-deployments)**<br/>
-The solution allows users to configure and deploy AI models, such as gpt-4o-mini, with options to adjust model capacity, and knowledge retrieval methods.
+The solution defaults to GPT-5.4-mini `2026-03-17`, with options to adjust model capacity and knowledge retrieval. Check model retirement dates, tool support, region and quota before changing it.
 
 - **[Built-in Monitoring and Tracing](./docs/other_features.md#tracing-and-monitoring)**<br/>
 Integrated monitoring capabilities, including Azure Monitor and Application Insights, enable tracing and logging for easier troubleshooting and performance optimization.
@@ -39,10 +39,10 @@ Integrated monitoring capabilities, including Azure Monitor and Application Insi
 The solution supports deployment through GitHub Codespaces, VS Code Dev Containers, or local environments, providing flexibility for different development workflows.
 
 - **[Agent Evaluation](./docs/other_features.md#agent-evaluation)**<br/>
-This solution demonstrates how you can evaluate your agent's performance and quality during local development and incorporate it into monitoring and CI/CD workflow.
+The inherited evaluation examples use the classic API and are not migrated or validated with the current runtime. Use the linked migration notice before attempting them.
 
 - **[AI Red Teaming Agent](./docs/other_features.md#ai-red-teaming-agent)**<br/>
-Facilitates the creation of an AI Red Teaming Agent that can run batch automated scans for safety and security scans on your Agent solution to check your risk posture before deploying it into production.
+The inherited red-teaming example also needs compatibility review before use with the current runtime; it is not evidence that the migrated application has passed a live safety assessment.
 
 <br/>
 
@@ -63,7 +63,7 @@ For detailed deployment options and troubleshooting, see the [full deployment gu
 
 For developers who want to run the application locally or customize the agent:
 
-- **[Local Development Guide](./docs/local_development.md)** - Set up a local development environment, customize the frontend (starting with AgentPreview.tsx), modify agent instructions and tools, and use evaluation to improve your code.
+- **[Local Development Guide](./docs/local_development.md)** - Set up a local development environment, customize the frontend (starting with AgentPreview.tsx), modify agent instructions and tools, and review migration boundaries.
 
 This guide covers:
 - Environment setup and prerequisites
@@ -71,7 +71,7 @@ This guide covers:
 - Frontend customization and backend communication
 - Agent instructions and tools modification
 - File management and agent recreation
-- Using agent evaluation for code improvement
+- Reviewing compatibility before using inherited classic evaluation examples
 
 
 ## Resource Clean-up
@@ -105,7 +105,7 @@ You can try the [Azure pricing calculator](https://azure.microsoft.com/pricing/c
 
 - **Microsoft Foundry**: Review current project and connected-service costs; do not assume the deployed solution is free. [Pricing](https://azure.microsoft.com/pricing/details/ai-studio/)
 - **Azure Storage Account**: Standard tier, LRS. Pricing is based on storage and operations. [Pricing](https://azure.microsoft.com/pricing/details/storage/blobs/)  
-- **Azure AI Services**: S0 tier, defaults to gpt-4o-mini. Pricing is based on token count. [Pricing](https://azure.microsoft.com/pricing/details/cognitive-services/)  
+- **Azure AI Services**: S0 tier, defaults to GPT-5.4-mini `2026-03-17` on GlobalStandard. Pricing is based on token count. [Pricing](https://azure.microsoft.com/pricing/details/cognitive-services/)
 - **Azure Container App**: Consumption tier with 0.5 CPU, 1GiB memory/storage. Pricing is based on resource allocation, and each month allows for a certain amount of free usage. [Pricing](https://azure.microsoft.com/pricing/details/container-apps/)  
 - **Log analytics**: Pay-as-you-go tier. Costs based on data ingested. [Pricing](https://azure.microsoft.com/pricing/details/monitor/)  
 - **Agent Evaluations**: Incurs the cost of your provided model deployment used for local evaluations.  
@@ -136,7 +136,7 @@ This template creates everything you need to get started with Microsoft Foundry:
 | Resource | Description |
 |----------|-------------|
 | [Azure AI Project](https://learn.microsoft.com/azure/ai-studio/how-to/create-projects) | Provides a collaborative workspace for AI development with access to models, data, and compute resources |
-| [Azure OpenAI Service](https://learn.microsoft.com/azure/ai-services/openai/) | Powers the AI agents for conversational AI and intelligent search capabilities. Default models deployed are gpt-4o-mini, but any Azure AI models can be specified per the [documentation](docs/deploy_customization.md#customizing-model-deployments) |
+| [Azure OpenAI Service](https://learn.microsoft.com/azure/ai-services/openai/) | Powers the agent with GPT-5.4-mini `2026-03-17`; optional Azure AI Search uses text-embedding-3-small version `1`. Replacements must support the configured agent tools, region and deployment SKU; see [model customisation](docs/deploy_customization.md#customizing-model-deployments). |
 | [Azure Container Apps](https://learn.microsoft.com/azure/container-apps/) | Hosts and scales the web application with serverless containers |
 | [Azure Container Registry](https://learn.microsoft.com/azure/container-registry/) | Stores and manages container images for secure deployment |
 | [Storage Account](https://learn.microsoft.com/azure/storage/blobs/) | Provides blob storage for application data and file uploads |

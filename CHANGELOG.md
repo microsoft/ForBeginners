@@ -8,3 +8,9 @@
 - Protect existing workshop templates during regeneration and retain local state when teardown fails or is ambiguous.
 - Repair the additional-model customiser's path and Bicep block handling.
 - Add isolated workshop-script regression tests and record validation limits separately.
+- Enforce LF endings for Bash scripts and correct targeted shell-lint errors.
+- Update the documentation packages to compatible versions that resolve the reviewed dependency advisories.
+- Migrate the sandbox to versioned Foundry agents and conversations/Responses while retaining File Search and optional Azure AI Search; mark classic evaluation examples as unmigrated.
+- Replace retiring chat defaults with GPT-5.4-mini `2026-03-17` and retain versioned small embeddings with matching 100-dimensional vectors; record the verified retirement dates and remaining live-validation limits.
+- Align fixed Python runtime dependencies across both install paths and require Python 3.11 or later.
+- Preserve upstream identity authentication during regeneration instead of enabling local key authentication.

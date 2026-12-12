@@ -25,6 +25,8 @@ You can view the App Insights tracing in Azure AI Foundry. Select your project o
 
 ## Agent Evaluation
 
+> **Migration boundary:** The application now uses the current Foundry Agents API. The inherited local evaluation script, CI workflow, screenshots, and thread/run query below describe the **classic** API and have not been migrated or validated with SDK 2.3.0. Do not treat them as current runnable instructions. Automatic classic `create_agent_evaluation` calls were removed because that API is absent from the current SDK. Tracing remains configurable; set up current evaluations separately using the [Foundry model and agent evaluation guidance](https://learn.microsoft.com/azure/foundry/observability/how-to/cloud-evaluation-targets).
+
 **First, make sure tracing is working by following the steps in the [Tracing and Monitoring](#tracing-and-monitoring) section above.**
 
 AI Foundry offers a number of [built-in evaluators](https://learn.microsoft.com/azure/ai-foundry/how-to/develop/agent-evaluate-sdk) to measure the quality, efficiency, risk and safety of your agents. For example, intent resolution, tool call accuracy, and task adherence evaluators are targeted to assess the performance of agent workflow, while content safety evaluator checks for inappropriate content in the responses such as violence or hate. (screenshot)
@@ -57,7 +59,7 @@ To install required packages and run the script:
   python evals/evaluate.py
   ```
 
-- **Monitoring**: When tracing is enabled, the [application code](../src/api/routes.py) sends an asynchronous evaluation request after processing a thread run, allowing continuous monitoring of your agent. You can view results from the AI Foundry Tracing tab.
+- **Historical monitoring example**: The classic application sent evaluation requests after thread runs. The current [application code](../src/api/routes.py) streams Responses API events and does not issue those classic evaluation requests.
     ![Tracing](./images/tracing_eval_screenshot.png)
     Alternatively, you can go to your Application Insights logs for an interactive experience. To access Application Insights logs in the Azure portal:
     
@@ -66,7 +68,7 @@ To install required packages and run the script:
     3. In the left menu, click on **Logs** under the **Monitoring** section
     4. You can now run KQL queries in the query editor
     
-    Here is an example query to see logs on thread runs and related events:
+    This historical query applies to classic thread/run logs, not current conversation/response events:
 
     ```kql
     let thread_run_events = traces

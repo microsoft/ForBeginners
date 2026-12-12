@@ -6,7 +6,7 @@ For guided learning, follow the [eight-module AZD for Beginners workshop](https:
 
 ## Prerequisites
 
-Use the development container or an environment with Bash, Python, Azure CLI and Azure Developer CLI (azd). Use azd 1.40.2 or later for this guide; 1.40.2 was used for the provision-preview check. The template retains its historical declared minimum of 1.14.0, but that older version was not tested with these instructions. The separate Foundry extension workflow requires azd >= 1.37.0; it is not required for this template's existing Container Apps host.
+Use the development container or an environment with Bash, Python 3.11 or later, Azure CLI and Azure Developer CLI (azd). Use azd 1.40.2 or later for this guide; 1.40.2 was used for the provision-preview check. The template retains its historical declared minimum of 1.14.0, but that older version was not tested with these instructions. The separate Foundry extension workflow requires azd >= 1.37.0; it is not required for this template's existing Container Apps host.
 
 Choose a dedicated disposable Azure resource group, confirm the subscription and region, and agree a cost budget before provisioning. You need permission to create the requested resources and assign roles: Contributor alone cannot create role assignments. Use appropriately scoped role-assignment permission, such as Role Based Access Control Administrator, where required.
 
@@ -32,7 +32,9 @@ azd env new workshop-sandbox
 
 The new environment isolates this exercise's configuration. Select only your approved subscription and a supported region; a region being listed does not guarantee available model quota.
 
-The parameter file defaults to GPT-4o-mini `2024-07-18` with GlobalStandard capacity 80, search disabled, and text-embedding-3-small version `1` with Standard capacity 50 when search is enabled. The Bicep-only capacity defaults are 30; the azd parameter file overrides them. Review your actual environment values rather than relying on these defaults remaining available.
+The parameter file defaults to GPT-5.4-mini `2026-03-17` with GlobalStandard capacity 80 and Azure AI Search disabled. File Search grounds answers in the bundled files by default. When Azure AI Search is enabled, text-embedding-3-small version `1` uses GlobalStandard capacity 50 and 100 dimensions, matching the bundled vectors. The Bicep-only capacity defaults are 30; the azd parameter file overrides them.
+
+On 12 December 2026, the [published model retirement schedule](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule) lists 21 September 2027 for this chat model and 9 February 2028 for this embedding model. Both dates are beyond the review's eight-month horizon of 12 August 2027. Recheck retirement, [agent tool and regional support](https://learn.microsoft.com/azure/foundry/agents/concepts/limits-quotas-regions), and quota before deploying; the pins do not guarantee continuing availability.
 
 ## Deploy after reviewing the plan
 
@@ -82,13 +84,15 @@ Follow [Chapter 7: Troubleshooting and Debugging](https://github.com/microsoft/A
 
 Keep `.azure/`, `.env*`, publishing profiles and credentials out of Git. Treat retrieved documents and user input as untrusted; do not allow them to grant agent tools extra permissions.
 
-Content-recording traces can contain prompts, responses and personal data. Enable them only with permission and appropriate retention controls. Use managed identity and least-privilege role assignments where supported, and review the legacy regeneration script's key-based connection customisation before using it. Report vulnerabilities through [SECURITY.md](../SECURITY.md), not public issues.
+Content-recording traces can contain prompts, responses and personal data. Enable them only with permission and appropriate retention controls. Use managed identity and least-privilege role assignments where supported; the regeneration script now preserves upstream identity authentication rather than rewriting the Search connection to use keys. Report vulnerabilities through [SECURITY.md](../SECURITY.md), not public issues.
 
 ## Maintain or regenerate a separate copy
 
-The checked-in template records upstream version 1.0.4. The root `2-setup-azd` script initialises the upstream branch you select, defaulting to mutable `main`; this may produce a different SDK generation or architecture. It now refuses to overwrite an existing `azure.yaml`. Back up your work and use a separate disposable copy when regenerating.
+The checked-in template records its upstream 1.0.4 origin but now uses Azure AI Projects 2.3.0 and the current Foundry Agents API. The root `2-setup-azd` script initialises the upstream branch you select, defaulting to mutable `main`; this may produce a different SDK generation or architecture. It refuses to overwrite an existing `azure.yaml`. Back up your work and use a separate disposable copy when regenerating.
 
-The customiser selects Sweden Central, GPT-4.1 `2025-04-14`, chat capacity 100, text-embedding-3-large, search and content-recording tracing. It also changes the Foundry connection to use an API key. These are legacy workshop choices, not a production security recommendation or a guarantee of current model availability.
+The customiser selects Sweden Central, GPT-5.4-mini `2026-03-17` with GlobalStandard chat capacity 100, and text-embedding-3-small version `1` with GlobalStandard capacity 50 and 100 dimensions. It enables Azure AI Search (`zava-products`), tracing and content recording, unlike the checked-in defaults. Review these cost and data-recording choices before use; they are not a production security recommendation or a guarantee of quota.
+
+The migrated application uses versioned agents and conversations/Responses, not classic assistants and threads. Clear classic agent IDs and create a new conversation after migration; a configured existing agent must use `name:version`. Assign the runtime identity the required Foundry User permissions. Inherited classic evaluation examples remain explicitly unmigrated, and live deployment and grounding still require verification.
 
 The Bash-only root scripts have distinct responsibilities:
 
