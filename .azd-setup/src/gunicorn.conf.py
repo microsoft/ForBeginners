@@ -1,24 +1,21 @@
 # Copyright (c) Microsoft. All rights reserved.
 # Licensed under the MIT license.
 # See LICENSE file in the project root for full license information.
-from typing import Dict, List
+from typing import List
 
 import asyncio
-import csv
-import json
-import logging
 import multiprocessing
 import os
-import sys
 
 from azure.ai.projects.aio import AIProjectClient
-from azure.ai.agents.models import (
-    Agent,
-    AsyncToolSet,
+from azure.ai.projects.models import (
+    AgentVersionDetails,
+    AISearchIndexResource,
+    AzureAISearchQueryType,
     AzureAISearchTool,
-    FilePurpose,
+    AzureAISearchToolResource,
     FileSearchTool,
-    Tool,
+    PromptAgentDefinition,
 )
 from azure.ai.projects.models import ConnectionType, ApiKeyCredentials
 from azure.identity.aio import DefaultAzureCredential
@@ -27,6 +24,8 @@ from azure.core.credentials_async import AsyncTokenCredential
 from dotenv import load_dotenv
 
 from logging_config import configure_logging
+from api.agents import get_agent_version
+from azure.core.exceptions import ResourceNotFoundError
 
 load_dotenv()
 
@@ -72,8 +71,7 @@ async def create_index_maybe(
             aoai_connection = await ai_client.connections.get_default(
                 connection_type=ConnectionType.AZURE_OPEN_AI, include_credentials=True)
         except ValueError as e:
-            logger.error("Error creating index: {e}")
-            return
+            raise RuntimeError("The search index requires an Azure OpenAI connection") from e
         
         embed_api_key = None
         if aoai_connection.credentials and isinstance(aoai_connection.credentials, ApiKeyCredentials):
@@ -91,14 +89,14 @@ async def create_index_maybe(
         )
         # If another application instance already have created the index,
         # do not upload the documents.
-        if await search_mgr.create_index(
-            vector_index_dimensions=int(
-                os.getenv('AZURE_AI_EMBED_DIMENSIONS'))):
-            embeddings_path = os.path.join(
-                os.path.dirname(__file__), 'data', 'embeddings.csv')
-
-            assert embeddings_path, f'File {embeddings_path} not found.'
-            await search_mgr.upload_documents(embeddings_path)
+        try:
+            if await search_mgr.create_index(
+                vector_index_dimensions=int(
+                    os.getenv('AZURE_AI_EMBED_DIMENSIONS'))):
+                embeddings_path = os.path.join(
+                    os.path.dirname(__file__), 'api', 'data', 'embeddings.csv')
+                await search_mgr.upload_documents(embeddings_path)
+        finally:
             await search_mgr.close()
 
 
@@ -116,7 +114,7 @@ def _get_file_path(file_name: str) -> str:
 
 async def get_available_tool(
         project_client: AIProjectClient,
-        creds: AsyncTokenCredential) -> Tool:
+        creds: AsyncTokenCredential):
     """
     Get the toolset and tool definition for the agent.
 
@@ -124,8 +122,6 @@ async def get_available_tool(
     :param creds: The credentials, used for the index.
     :return: The tool set, available based on the environment.
     """
-    # File name -> {"id": file_id, "path": file_path}
-    file_ids: List[str] = []
     # First try to get an index search.
     conn_id = ""
     if os.environ.get('AZURE_AI_SEARCH_INDEX_NAME'):
@@ -135,49 +131,53 @@ async def get_available_tool(
                 conn_id = conn.id
                 break
 
-    toolset = AsyncToolSet()
-    if conn_id:
+    if os.environ.get('AZURE_AI_SEARCH_INDEX_NAME'):
+        if not conn_id:
+            raise RuntimeError("The configured search index requires an Azure AI Search connection")
         await create_index_maybe(project_client, creds)
 
         return AzureAISearchTool(
-            index_connection_id=conn_id,
-            index_name=os.environ.get('AZURE_AI_SEARCH_INDEX_NAME'))
+            azure_ai_search=AzureAISearchToolResource(
+                indexes=[AISearchIndexResource(
+                    project_connection_id=conn_id,
+                    index_name=os.environ["AZURE_AI_SEARCH_INDEX_NAME"],
+                    query_type=AzureAISearchQueryType.VECTOR_SEMANTIC_HYBRID,
+                )]
+            ))
     else:
         logger.info(
             "agent: index was not initialized, falling back to file search.")
         
-        # Upload files for file search
-        for file_name in FILES_NAMES:
-            file_path = _get_file_path(file_name)
-            file = await project_client.agents.files.upload_and_poll(
-                file_path=file_path, purpose=FilePurpose.AGENTS)
-            # Store both file id and the file path using the file name as key.
-            file_ids.append(file.id)
-
-        # Create the vector store using the file IDs.
-        vector_store = await project_client.agents.vector_stores.create_and_poll(
-            file_ids=file_ids,
-            name="sample_store"
-        )
+        async with project_client.get_openai_client() as openai_client:
+            vector_store = await openai_client.vector_stores.create(name="sample_store")
+            try:
+                for file_name in FILES_NAMES:
+                    with open(_get_file_path(file_name), "rb") as file:
+                        uploaded = await openai_client.vector_stores.files.upload_and_poll(
+                            vector_store_id=vector_store.id, file=file)
+                    if uploaded.status != "completed":
+                        raise RuntimeError(f"File search ingestion failed for {file_name}")
+            except Exception:
+                await openai_client.vector_stores.delete(vector_store.id)
+                raise
         logger.info("agent: file store and vector store success")
 
         return FileSearchTool(vector_store_ids=[vector_store.id])
 
 
 async def create_agent(ai_client: AIProjectClient,
-                       creds: AsyncTokenCredential) -> Agent:
+                       creds: AsyncTokenCredential) -> AgentVersionDetails:
     logger.info("Creating new agent with resources")
     tool = await get_available_tool(ai_client, creds)
-    toolset = AsyncToolSet()
-    toolset.add(tool)
-    
     instructions = "Use AI Search always. Avoid to use base knowledge." if isinstance(tool, AzureAISearchTool) else "Use File Search always.  Avoid to use base knowledge."
     
-    agent = await ai_client.agents.create_agent(
-        model=os.environ["AZURE_AI_AGENT_DEPLOYMENT_NAME"],
-        name=os.environ["AZURE_AI_AGENT_NAME"],
-        instructions=instructions,
-        toolset=toolset
+    agent = await ai_client.agents.create_version(
+        agent_name=os.environ["AZURE_AI_AGENT_NAME"],
+        definition=PromptAgentDefinition(
+            model=os.environ["AZURE_AI_AGENT_DEPLOYMENT_NAME"],
+            instructions=instructions,
+            tools=[tool],
+        ),
     )
     return agent
 
@@ -190,34 +190,12 @@ async def initialize_resources():
                 credential=creds,
                 endpoint=proj_endpoint
             ) as ai_client:
-                # If the environment already has AZURE_AI_AGENT_ID or AZURE_EXISTING_AGENT_ID, try
-                # fetching that agent
-                if agentID is not None:
-                    try:
-                        agent = await ai_client.agents.get_agent(
-                            agentID)
-                        logger.info(f"Found agent by ID: {agent.id}")
-                        return
-                    except Exception as e:
-                        logger.warning(
-                            "Could not retrieve agent by AZURE_EXISTING_AGENT_ID = "
-                            f"{agentID}, error: {e}")
-
-                # Check if an agent with the same name already exists
-                agent_list = ai_client.agents.list_agents()
-                if agent_list:
-                    async for agent_object in agent_list:
-                        if agent_object.name == os.environ[
-                                "AZURE_AI_AGENT_NAME"]:
-                            logger.info(
-                                "Found existing agent named "
-                                f"'{agent_object.name}'"
-                                f", ID: {agent_object.id}")
-                            os.environ["AZURE_EXISTING_AGENT_ID"] = agent_object.id
-                            return
-                        
-                # Create a new agent
-                agent = await create_agent(ai_client, creds)
+                try:
+                    agent = await get_agent_version(ai_client)
+                except ResourceNotFoundError:
+                    if agentID:
+                        raise
+                    agent = await create_agent(ai_client, creds)
                 os.environ["AZURE_EXISTING_AGENT_ID"] = agent.id
                 logger.info(f"Created agent, agent ID: {agent.id}")
 

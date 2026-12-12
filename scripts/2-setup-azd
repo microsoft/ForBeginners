@@ -103,11 +103,13 @@ azd env set AZURE_LOCATION swedencentral
 print_success "Azure location set to swedencentral"
 
 # Set Azure AI agent model configuration
-azd env set AZURE_AI_AGENT_MODEL_NAME gpt-4.1
-azd env set AZURE_AI_AGENT_MODEL_VERSION 2025-04-14
-azd env set AZURE_AI_AGENT_DEPLOYMENT_NAME gpt-4.1
+azd env set AZURE_AI_AGENT_MODEL_NAME gpt-5.4-mini
+azd env set AZURE_AI_AGENT_MODEL_VERSION 2026-03-17
+azd env set AZURE_AI_AGENT_DEPLOYMENT_NAME gpt-5.4-mini
+azd env set AZURE_AI_AGENT_DEPLOYMENT_SKU GlobalStandard
+azd env set AZURE_AI_EMBED_DEPLOYMENT_SKU GlobalStandard
 
-print_success "Azure AI agent model configured: gpt-4.1 (version: 2025-04-14)"
+print_success "Azure AI agent model configured: gpt-5.4-mini (version: 2026-03-17)"
 
 # Set Azure AI agent deployment capacity
 azd env set AZURE_AI_AGENT_DEPLOYMENT_CAPACITY 100
@@ -119,8 +121,10 @@ print_success "Azure AI embed deployment capacity set to 50"
 # Set Azure AI Search configuration
 azd env set USE_AZURE_AI_SEARCH_SERVICE true
 azd env set AZURE_AI_SEARCH_INDEX_NAME "zava-products"
-azd env set AZURE_AI_EMBED_DEPLOYMENT_NAME "text-embedding-3-large"
-azd env set AZURE_AI_EMBED_MODEL_NAME "text-embedding-3-large"
+azd env set AZURE_AI_EMBED_DEPLOYMENT_NAME "text-embedding-3-small"
+azd env set AZURE_AI_EMBED_MODEL_NAME "text-embedding-3-small"
+azd env set AZURE_AI_EMBED_MODEL_VERSION "1"
+azd env set AZURE_AI_EMBED_DIMENSIONS 100
 
 print_success "Azure AI Search configuration set"
 
