@@ -4,7 +4,7 @@
 ENV_FILE_PATH="src/.env"
 
 # Clear the contents of the .env file
-> $ENV_FILE_PATH
+: > "$ENV_FILE_PATH"
 
 echo "AZURE_EXISTING_AIPROJECT_RESOURCE_ID=$(azd env get-value AZURE_EXISTING_AIPROJECT_RESOURCE_ID 2>/dev/null)" >> $ENV_FILE_PATH
 echo "AZURE_AI_AGENT_DEPLOYMENT_NAME=$(azd env get-value AZURE_AI_AGENT_DEPLOYMENT_NAME 2>/dev/null)" >> $ENV_FILE_PATH
