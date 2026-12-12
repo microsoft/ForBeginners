@@ -1,2 +1,8 @@
+name: Workshop application
 paths:
-  - '.azd-setup/src/frontend/src'
+  - '.azd-setup/src'
+  - '.azd-setup/scripts'
+  - 'scripts'
+paths-ignore:
+  - '**/node_modules/**'
+  - '**/pnpm-lock.yaml'
