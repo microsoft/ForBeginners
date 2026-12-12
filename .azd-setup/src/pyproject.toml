@@ -3,16 +3,23 @@ name = "api"
 version = "1.0.0"
 description = "Create a simple chat app using Quart and Azure AI Agents"
 dependencies = [
-    "fastapi==0.111.0",
-    "gunicorn==22.0.0",
+    "fastapi==0.115.13",
+    "gunicorn==23.0.0",
     "uvicorn[standard]==0.29.0",
+    "opentelemetry-api",
     "opentelemetry-sdk",
     "azure-identity==1.19.0",
     "aiohttp==3.13.3",
-    "azure-ai-projects",
+    "azure-ai-agents==1.0.0",
+    "azure-ai-projects==1.0.0b11",
+    "azure-core==1.38.0",
     "azure-core-tracing-opentelemetry",
-    "azure-monitor-opentelemetry>=1.6.9",
-    "azure-search-documents"
+    "azure-monitor-opentelemetry==1.6.9",
+    "azure-search-documents",
+    "setuptools==80.9.0",
+    "starlette>=0.40.0",
+    "jinja2",
+    "python-dotenv"
     ]
 
 [build-system]

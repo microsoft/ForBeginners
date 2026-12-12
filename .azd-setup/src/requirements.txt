@@ -11,7 +11,9 @@ azure-core==1.38.0  # other versions might not compatible
 azure-core-tracing-opentelemetry
 azure-monitor-opentelemetry==1.6.9 # version such as 1.6.11 isn't compatible
 azure-search-documents
+opentelemetry-api
 opentelemetry-sdk
 setuptools==80.9.0
 starlette>=0.40.0 # fix vulnerability
 jinja2 # new dependent of fastapi
+python-dotenv
