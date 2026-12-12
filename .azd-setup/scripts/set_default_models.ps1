@@ -17,6 +17,11 @@ if ($Errors -gt 0) {
     exit 1
 }
 
+$ParsedSubscriptionId = [guid]::Empty
+if ($SubscriptionId.Length -ne 36 -or -not [guid]::TryParseExact($SubscriptionId, 'D', [ref]$ParsedSubscriptionId)) {
+    Write-Error "Invalid AZURE_SUBSCRIPTION_ID. Expected a subscription GUID."
+    exit 1
+}
 
 $defaultEnvVars = @{
     AZURE_AI_EMBED_DEPLOYMENT_NAME = 'text-embedding-3-small'
@@ -42,6 +47,10 @@ foreach ($key in $defaultEnvVars.Keys) {
         $envVars[$key] = $defaultEnvVars[$key]
     }
     azd env set $key $envVars[$key]
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "Failed to set environment variable: $key"
+        exit 1
+    }
 }
 
 # --- If we do not use existing AI Project, we don't deploy models, so skip validation ---
@@ -92,7 +101,16 @@ if ($useSearchService -eq 'true') {
 
 
 az account set --subscription $SubscriptionId
-Write-Host "🎯 Active Subscription: $(az account show --query '[name, id]' --output tsv)"
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Failed to select the Azure subscription."
+    exit 1
+}
+$ActiveSubscription = az account show --query '[name, id]' --output tsv
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Failed to retrieve the active Azure subscription."
+    exit 1
+}
+Write-Host "🎯 Active Subscription: $ActiveSubscription"
 
 $QuotaAvailable = $true
 
@@ -111,7 +129,13 @@ foreach ($deployment in $aiModelDeployments) {
     $capacity = $deployment.sku.capacity
     $capacity_env_var_name = $deployment.capacity_env_var_name
     Write-Host "🔍 Validating model deployment: $name ..."
-    & .\scripts\resolve_model_quota.ps1 -Location $Location -Model $model -Format $format -Capacity $capacity -CapacityEnvVarName $capacity_env_var_name -DeploymentType $type
+    try {
+        & "$PSScriptRoot\resolve_model_quota.ps1" -Location $Location -Model $model -Format $format -Capacity $capacity -CapacityEnvVarName $capacity_env_var_name -DeploymentType $type
+    } catch {
+        Write-Error "Invalid quota validation parameters for model deployment: $name"
+        $QuotaAvailable = $false
+        continue
+    }
 
     # Check if the script failed
     if ($LASTEXITCODE -ne 0) {
