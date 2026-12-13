@@ -7,6 +7,7 @@ Based on the prompt in products.prompt.md
 import csv
 import os
 import re
+from collections import Counter
 from urllib.parse import quote
 
 def sanitize_filename(name):
@@ -101,27 +102,26 @@ def main():
     csv_file = "products.csv"
     output_dir = "products"
     
-    # Create output directory if it doesn't exist
-    os.makedirs(output_dir, exist_ok=True)
-    
-    # Read CSV file and process each product
     with open(csv_file, 'r', newline='', encoding='utf-8') as file:
-        reader = csv.DictReader(file)
-        
-        for row in reader:
-            # Create safe filename from product name
-            product_name = row['name']
-            filename = sanitize_filename(product_name) + '.md'
-            filepath = os.path.join(output_dir, filename)
-            
-            # Generate markdown content
-            markdown_content = create_product_markdown(row)
-            
-            # Write to file
-            with open(filepath, 'w', encoding='utf-8') as output_file:
-                output_file.write(markdown_content)
-            
-            print(f"Created: {filepath}")
+        rows = list(csv.DictReader(file))
+
+    names = [sanitize_filename(row['name']) for row in rows]
+    counts = Counter(names)
+    filenames = [
+        f"{name}_{sanitize_filename(row['sku'])}.md" if counts[name] > 1 else f"{name}.md"
+        for name, row in zip(names, rows)
+    ]
+    if len(set(filenames)) != len(filenames):
+        raise ValueError("Product names and SKUs must produce distinct filenames.")
+
+    os.makedirs(output_dir, exist_ok=True)
+
+    for row, filename in zip(rows, filenames):
+        filepath = os.path.join(output_dir, filename)
+        markdown_content = create_product_markdown(row)
+        with open(filepath, 'w', encoding='utf-8') as output_file:
+            output_file.write(markdown_content)
+        print(f"Created: {filepath}")
     
     print(f"\nCompleted! Generated markdown files for all products in the '{output_dir}' directory.")
 

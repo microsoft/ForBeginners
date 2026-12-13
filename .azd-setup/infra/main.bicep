@@ -7,9 +7,9 @@ param environmentName string
 
 @description('Location for all resources')
 // Based on the model, creating an agent is not supported in all regions. 
-// The combination of allowed and usageName below is for AZD to check AI model gpt-4o-mini quota only for the allowed regions for creating an agent.
+// The combination of allowed and usageName below checks gpt-5.4-mini quota in supported regions.
 // If using different models, update the SKU,capacity depending on the model you use.
-// https://learn.microsoft.com/azure/ai-services/agents/concepts/model-region-support
+// https://learn.microsoft.com/azure/foundry/agents/concepts/limits-quotas-regions
 @allowed([
   'eastus'
   'eastus2'
@@ -20,9 +20,9 @@ param environmentName string
 @metadata({
   azd: {
     type: 'location'
-    // quota-validation for ai models: gpt-4o-mini
+    // quota-validation for ai models: gpt-5.4-mini
     usageName: [
-      'OpenAI.GlobalStandard.gpt-4o-mini,80'
+      'OpenAI.GlobalStandard.gpt-5.4-mini,80'
     ]
   }
 })
@@ -32,7 +32,7 @@ param location string
 param azureExistingAIProjectResourceId string = ''
 @description('The Azure resource group where new resources will be deployed')
 param resourceGroupName string = ''
-@description('The Azure AI Foundry Hub resource name. If ommited will be generated')
+@description('The Foundry account-based project name. If omitted it will be generated')
 param aiProjectName string = ''
 @description('The application insights resource name. If ommited will be generated')
 param applicationInsightsName string = ''
@@ -62,14 +62,15 @@ param aiAgentID string = ''
 @description('ID of the existing agent')
 param azureExistingAgentId string = ''
 @description('Name of the chat model to deploy')
-param agentModelName string = 'gpt-4o-mini'
+param agentModelName string = 'gpt-5.4-mini'
 @description('Name of the model deployment')
-param agentDeploymentName string = 'gpt-4o-mini'
+param agentDeploymentName string = 'gpt-5.4-mini'
 
 @description('Version of the chat model to deploy')
 // See version availability in this table:
 // https://learn.microsoft.com/azure/ai-services/openai/concepts/models#global-standard-model-availability
-param agentModelVersion string = '2024-07-18'
+// Verified 2026-12-12: published retirement 2027-09-21, beyond the 2027-08-12 horizon.
+param agentModelVersion string = '2026-03-17'
 
 @description('Sku of the chat deployment')
 param agentDeploymentSku string = 'GlobalStandard'
@@ -97,7 +98,7 @@ param embeddingDeploymentDimensions string = '100'
 param embedModelVersion string = '1'
 
 @description('Sku of the embeddings model deployment')
-param embedDeploymentSku string = 'Standard'
+param embedDeploymentSku string = 'GlobalStandard'
 
 @description('Capacity of the embedding deployment')
 // You can increase this, but capacity is limited per model/region, so you will get errors if you go over
@@ -252,7 +253,7 @@ module userRoleAzureAIDeveloperBackendExistingProjectRG 'core/security/role.bice
   params: {
     principalType: 'ServicePrincipal'
     principalId: api.outputs.SERVICE_API_IDENTITY_PRINCIPAL_ID
-    roleDefinitionId: '64702f94-c441-49e6-a78b-ef80e0188fee' 
+    roleDefinitionId: '53ca6127-db72-4b80-b1b0-d745d6d5456d' // Foundry User
   }
 }
 
@@ -418,7 +419,7 @@ module backendRoleAzureAIDeveloperRG 'core/security/role.bicep' = {
   params: {
     principalType: 'ServicePrincipal'
     principalId: api.outputs.SERVICE_API_IDENTITY_PRINCIPAL_ID
-    roleDefinitionId: '64702f94-c441-49e6-a78b-ef80e0188fee'
+    roleDefinitionId: '53ca6127-db72-4b80-b1b0-d745d6d5456d' // Foundry User
   }
 }
 

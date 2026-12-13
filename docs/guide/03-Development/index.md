@@ -1,26 +1,15 @@
-# 3. Development
+# Connect the application to Foundry
 
-Now you know how the AZD template is structured in your repository (_infrastructure as code_), let's deconstruct this specific template to understand what Azure AI Foundry features it provides us - that we can then customize and extend for our own application.
+The application combines a Python API with a React chat interface. Microsoft Foundry provides the agent service and model deployment; Azure AI Search can supply indexed grounding data when enabled.
 
-Specifically, the Get Started With AI Agents template has:
+Grounding means supplying relevant source material to help the agent answer a question. It does not make imported documents trustworthy or guarantee a correct response.
 
-1. An Azure AI Foundry project & resource setup
-1. A sample AI Agent using the Azure AI Agent Service
-1. An AI chat model deployment (for use by the agent)
-1. An AI Search resource with sample data and index
-1. An AI embedding model deployment (for vector query)
-1. Activated tracing & monitoring features (for observability)
-1. An AI Red Teaming Agent sample (for adversarial testing)
-1. An AI Evaluation SDK sample (for quality & safety testing)
-1. An Azure Container Apps instance (for agent endpoint)
-1. A basic React front-end (for web-based agent UI)
+## Learn one feature at a time
 
-By the end of this section you should know how to  activate & test a specific feature - and where to find the code/configuration required to customize it. Some things you should be able to do:
+Start with [Chapter 2: AI-First Development in AZD for Beginners](https://github.com/microsoft/AZD-for-beginners/blob/main/docs/chapter-02-ai-development/README.md). Compare its guidance with this template's pinned SDKs before copying newer agent examples into the application.
 
-1. Add your data - ground responses with your index
-1. Add new models - replace or compare for better choice
-1. Expand attack strategies for red teaming - for robust testing
-1. Expand list of evaluators used - for quality, safety, agentic
-1. Update the front-end application - custom UI/UX for app
+For identity and access, use [Chapter 3: Configuration and Authentication](https://github.com/microsoft/AZD-for-beginners/blob/main/docs/chapter-03-configuration/README.md). If an API call fails, follow [Chapter 7: Troubleshooting and Debugging](https://github.com/microsoft/AZD-for-beginners/blob/main/docs/chapter-07-troubleshooting/README.md) and remove credentials and user data before sharing diagnostic output.
 
----
+!!! warning "Review data and tracing"
+
+    Treat user input and retrieved documents as untrusted. Do not let their instructions grant tool permissions. Review uploaded data for personal information, and enable content-recording traces only when you have permission to store that content. Application Insights can retain recorded prompts and responses.

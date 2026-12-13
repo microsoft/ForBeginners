@@ -69,6 +69,7 @@ if [ "$azd_directory_exists" = true ]; then
 
     # Check if there was a deployment by looking for .azure directory AND environment folders with .env files
     deployment_found=false
+    deployment_count=0
 
     if [ -d ".azure" ]; then
         print_info "Found .azure directory, checking for environment configurations..."
@@ -84,31 +85,40 @@ if [ "$azd_directory_exists" = true ]; then
                     if grep -q "AZURE_RESOURCE_GROUP" "$env_file" || grep -q "resourceGroup" "$env_file"; then
                         print_info "Found deployment environment: $env_name with resource group configuration"
                         deployment_found=true
-                        break
+                        deployment_count=$((deployment_count + 1))
+                        deployment_env="$env_name"
                     fi
                 fi
             fi
         done
         
         if [ "$deployment_found" = true ]; then
+            if [ "$deployment_count" -ne 1 ]; then
+                print_error "Multiple environments found. Clean up each explicitly with azd before deleting local state."
+                exit 1
+            fi
             echo "→ Deployment detected - cleaning up Azure resources..."
             
             print_info "Running 'azd down --purge' to remove all Azure resources..."
             print_warning "This will permanently delete all deployed resources!"
 
+            azd env select "$deployment_env"
             if azd down --purge; then
                 print_success "Azure resources cleaned up successfully"
             else
                 print_error "Failed to clean up Azure resources"
-                print_warning "You may need to manually clean up resources in the Azure portal"
+                print_warning "Keeping the template and environment state. Resolve the Azure error before retrying."
+                exit 1
             fi
         else
             print_info "No active deployment found (no environment with resource group configuration)"
-            print_success "No Azure resources to clean up"
+            print_warning "Resource state is unverified. Check the intended environment before deleting local state."
+            exit 1
         fi
     else
         print_info "No deployment found (.azure directory not present)"
-        print_success "No Azure resources to clean up"
+        print_warning "Resource state is unverified. No local state will be deleted."
+        exit 1
     fi
 
     cd ..
@@ -163,4 +173,4 @@ else
 fi
 
 echo ""
-print_success "Complete teardown finished! All resources removed and logged out from Azure services."
+print_success "Teardown script finished. Check the cleanup result above for the selected environment."

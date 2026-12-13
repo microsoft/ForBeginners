@@ -7,8 +7,9 @@ issues before filing new issues to avoid duplicates. For new issues, file your b
 feature request as a new Issue.
 
 For help and questions about using this project, please:
-- Check the [Azure AI Foundry Discord](https://discord.com/invite/QR3kaErCRx) where experts and fellow developers gather
-- Use the [Azure AI Foundry Forum](https://github.com/orgs/azure-ai-foundry/discussions) to get help and view related discussions
+- Check the [Microsoft Foundry Discord](https://discord.com/invite/QR3kaErCRx) where experts and fellow developers gather
+- Use the [Microsoft Foundry discussions](https://github.com/orgs/microsoft-foundry/discussions) to get help and view related discussions
+- Follow [AZD for Beginners](https://github.com/microsoft/AZD-for-beginners) for structured, hands-on Azure Developer CLI learning
 
 ## Microsoft Support Policy  
 

@@ -21,9 +21,9 @@ Configure environment variables for running services by updating `settings` in [
 
 ### Configure CI/CD pipeline
 
-1. Create a workflow pipeline file locally. The following starters are available:
-   - [Deploy with GitHub Actions](https://github.com/Azure-Samples/azd-starter-bicep/blob/main/.github/workflows/azure-dev.yml)
-   - [Deploy with Azure Pipelines](https://github.com/Azure-Samples/azd-starter-bicep/blob/main/.azdo/pipelines/azure-dev.yml)
+1. Create a workflow pipeline file using the appropriate azd guide:
+   - [Configure a pipeline using GitHub Actions](https://learn.microsoft.com/azure/developer/azure-developer-cli/pipeline-github-actions)
+   - [Configure a pipeline using Azure Pipelines](https://learn.microsoft.com/azure/developer/azure-developer-cli/pipeline-azure-pipelines)
 2. Run `azd pipeline config` to configure the deployment pipeline to connect securely to Azure.
 
 ## What was added
@@ -36,19 +36,22 @@ To describe the infrastructure and application, `azure.yaml` along with Infrastr
 - azure.yaml        # azd project configuration
 - infra/            # Infrastructure-as-code Bicep files
   - main.bicep      # Subscription level resources
-  - resources.bicep # Primary resource group resources
-  - modules/        # Library modules
+  - main.parameters.json # azd parameter values and environment substitutions
+  - api.bicep       # Application hosting module
+  - core/           # Shared Bicep modules
 ```
 
-The resources declared in [resources.bicep](./infra/resources.bicep) are provisioned when running `azd up` or `azd provision`.
+The resources declared by [main.bicep](./infra/main.bicep) and its modules are provisioned when running `azd up` or `azd provision`.
 This includes:
 
 
-- Azure Container App to host the 'src' service.
+- Azure Container App to host the `api_and_frontend` service, whose project directory is `src` in `azure.yaml`.
 
 More information about [Bicep](https://aka.ms/bicep) language.
 
 ### Build from source (no Dockerfile)
+
+This template supplies `src/Dockerfile`. The fallback below applies only to a project without a Dockerfile.
 
 #### Build with Buildpacks using Oryx
 
@@ -65,7 +68,7 @@ To produce and run the docker image locally:
 Oryx will automatically set `PORT` to a default value of `80` (port `8080` for Java). Additionally, it will auto-configure supported web servers such as `gunicorn` and `ASP .NET Core` to listen to the target `PORT`. If your application already listens to the port specified by the `PORT` variable, the application will work out-of-the-box. Otherwise, you may need to perform one of the steps below:
 
 1. Update your application code or configuration to listen to the port specified by the `PORT` variable
-1. (Alternatively) Search for `targetPort` in a .bicep file under the `infra/app` folder, and update the variable to match the port used by the application.
+1. (Alternatively) Review `targetPort` in `infra/api.bicep`, currently `50505`, and keep it consistent with the server and container configuration.
 
 ## Billing
 

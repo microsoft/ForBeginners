@@ -135,7 +135,7 @@ Describe 'Model defaults command safety' {
             $global:QuotaTest.Calls += ,@('az', $args)
             $global:LASTEXITCODE = $global:QuotaTest.AzExitCode
             if ($args[0] -eq 'cognitiveservices') {
-                '[{"name":{"value":"OpenAI.GlobalStandard.gpt-4o-mini"},"currentValue":0,"limit":100},{"name":{"value":"OpenAI.Standard.text-embedding-3-small"},"currentValue":0,"limit":100}]'
+                '[{"name":{"value":"OpenAI.GlobalStandard.gpt-5.4-mini"},"currentValue":0,"limit":100},{"name":{"value":"OpenAI.GlobalStandard.text-embedding-3-small"},"currentValue":0,"limit":100}]'
             }
         }
         Mock azd {

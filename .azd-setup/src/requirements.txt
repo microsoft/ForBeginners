@@ -1,17 +1,19 @@
-fastapi==0.115.13
+fastapi==0.163.2
 uvicorn[standard]==0.29.0
 gunicorn==23.0.0
 azure-identity==1.19.0
-aiohttp==3.13.3
+aiohttp==3.14.4
 
-azure_ai_agents==1.0.0
-azure_ai_projects==1.0.0b11
+azure-ai-projects==2.3.0
+openai==2.54.0
 
 azure-core==1.38.0  # other versions might not compatible
 azure-core-tracing-opentelemetry
-azure-monitor-opentelemetry==1.6.9 # version such as 1.6.11 isn't compatible
+azure-monitor-opentelemetry==1.8.12
 azure-search-documents
-opentelemetry-sdk
-setuptools==80.9.0
-starlette>=0.40.0 # fix vulnerability
+opentelemetry-api==1.45.3
+opentelemetry-sdk==1.45.3
+setuptools==84.1.0
+starlette==1.3.1
 jinja2 # new dependent of fastapi
+python-dotenv

@@ -1,8 +1,6 @@
 # ......... Documentation
-mkdocs-material==9.6.20
-
-# ......... AZD Template
-mkdocs-material==9.6.20
+mkdocs-material==9.8.2
+pymdown-extensions==13.1.2
 
 # ......... Other
 #-r src/requirements.txt

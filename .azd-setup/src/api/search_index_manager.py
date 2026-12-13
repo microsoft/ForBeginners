@@ -1,10 +1,10 @@
 from typing import Any, Dict, Optional
 
+import asyncio
 import csv
 import glob
 import json
 import os
-import time
 
 from azure.core.credentials_async import AsyncTokenCredential
 from azure.search.documents.aio import AsyncSearchItemPaged, SearchClient 
@@ -191,7 +191,7 @@ class SearchIndexManager:
             select=['token', 'title'],
         )
         # This lag is necessary, despite it is not described in documentation.
-        time.sleep(1)
+        await asyncio.sleep(1)
         return await self._format_search_results(response)
 
     async def create_index(
@@ -302,11 +302,9 @@ class SearchIndexManager:
             sentences_per_embedding: int=4,
             ) -> None:
         """
-        In this method we do lazy loading of nltk and download the needed data set to split
-
-        document into tokens. This operation takes time that is why we hide import nltk under this
-        method. We also do not include nltk into requirements because this method is only used
-        during rag generation.
+        Load the optional nltk tokenizer only when generating embeddings.
+        Install nltk and prepare its sentence-tokenizer data before calling this method;
+        generation never downloads packages or tokenizer data implicitly.
         :param dimensions: The number of dimensions in the embeddings. Must be the same as
                the one used for SearchIndexManager creation.
         :param input_directory: The directory with the embedding files.
@@ -315,17 +313,21 @@ class SearchIndexManager:
                 Must be the same as the one used for SearchIndexManager creation.
         :param sentences_per_embedding: The number of sentences used to build embedding.
         """
-        import nltk
-        nltk.download('punkt')
-        
+        if self._embedding_client is None:
+            raise ValueError("Provide an async OpenAI client to generate embeddings.")
+        if sentences_per_embedding < 1:
+            raise ValueError("sentences_per_embedding must be positive.")
+        if not os.path.isdir(input_directory):
+            raise NotADirectoryError("input_directory must be a directory of Markdown files.")
+
         from nltk.tokenize import sent_tokenize
         # Split the data to sentence tokens.
         sentence_tokens = []
         references = []
         globs = glob.glob(input_directory + '/*.md', recursive=True)
-        index = 0
         for fle in globs:
-            with open(fle) as f:
+            index = 0
+            with open(fle, encoding='utf-8') as f:
                 for line in f:
                     line = line.strip()
                     # Skip non informative lines.
@@ -343,19 +345,20 @@ class SearchIndexManager:
         
         # For each token build the embedding, which will be used in the search.
         batch_size = 2000
-        with open(output_file, 'w') as fp:
+        with open(output_file, 'w', newline='', encoding='utf-8') as fp:
             writer = csv.DictWriter(fp, fieldnames=['token', 'embedding', 'title'])
             writer.writeheader()
             for i in range(0, len(sentence_tokens), batch_size):
-                emedding = (await self._embedding_client.embed(
-                    input=sentence_tokens[i:i+min(batch_size, len(sentence_tokens))],
+                batch_tokens = sentence_tokens[i:i+batch_size]
+                embeddings = (await self._embedding_client.embeddings.create(
+                    input=batch_tokens,
                     dimensions=self._dimensions,
-                    model=self._embedding_model
-                ))["data"]
-                for token, float_data, reference in zip(sentence_tokens, emedding, references):
+                    model=self._embedding_deployment
+                )).data
+                for token, embedding, reference in zip(batch_tokens, embeddings, references[i:i+batch_size]):
                     writer.writerow({
                         'token': token,
-                        'embedding': json.dumps(float_data['embedding']),
+                        'embedding': json.dumps(embedding.embedding),
                         'title': reference})
 
     async def close(self):
