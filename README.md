@@ -44,7 +44,7 @@ The checked-in template identifies its upstream baseline as `get-started-with-ai
 
 Read [the setup and deployment guide](scripts/README.md) before running scripts. The template declares azd >= 1.14.0; the separate, newer [Foundry extension workflow](https://github.com/microsoft/AZD-for-beginners/blob/main/docs/chapter-02-ai-development/microsoft-foundry-integration.md) requires azd >= 1.37.0. Installing that extension is not required by this template's existing Container Apps service.
 
-See [the validation report](VALIDATION_REPORT.md) for completed checks and remaining limitations. The repository includes a read-only PR validation workflow and a manual Pages publishing workflow; a maintainer must switch Pages from the legacy `gh-pages` source to GitHub Actions before using the latter.
+The repository includes a read-only PR validation workflow and a manual Pages publishing workflow; a maintainer must switch Pages from the legacy `gh-pages` source to GitHub Actions before using the latter.
 
 ## Related Resources
 
