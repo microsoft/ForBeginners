@@ -6,15 +6,14 @@ import json
 import os
 import tempfile
 import unittest
-from unittest.mock import AsyncMock, patch
+from types import ModuleType, SimpleNamespace
+from unittest.mock import AsyncMock, Mock, patch
 from azure.identity.aio import DefaultAzureCredential
 
-from search_index_manager import SearchIndexManager
+from api.search_index_manager import SearchIndexManager
 from azure.ai.projects.aio import AIProjectClient
 from azure.ai.projects.models._enums import ConnectionType
 from azure.core.exceptions import HttpResponseError
-
-from ddt import ddt, data
 
 connection_string = os.environ.get("AZURE_EXISTING_AIPROJECT_CONNECTION_STRING") if os.environ.get("AZURE_EXISTING_AIPROJECT_CONNECTION_STRING") else os.environ.get("AZURE_AIPROJECT_CONNECTION_STRING")
 
@@ -29,7 +28,6 @@ class MockAsyncIterator:
             yield dt
 
 
-@ddt
 class TestSearchIndexManager(unittest.IsolatedAsyncioTestCase):
     """Tests for the RAG helper."""
 
@@ -39,17 +37,17 @@ class TestSearchIndexManager(unittest.IsolatedAsyncioTestCase):
     #     os.path.dirname(
     #         os.path.dirname(
     #             os.path.dirname(os.path.dirname(__file__)))), 'data_')
-    EMBEDDINGS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
-                                   'data', 'embeddings.csv')
+    EMBEDDINGS_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)),
+                                   'src', 'api', 'data', 'embeddings.csv')
 
     @classmethod
     def setUpClass(cls) -> None:
         super(TestSearchIndexManager, cls).setUpClass()
 
     def setUp(self) -> None:
-        self.search_endpoint = os.environ["SEARCH_ENDPOINT"]
+        self.search_endpoint = "https://example.search.windows.net"
         self.index_name = "test_index"
-        self.embed_key = os.environ['EMBED_API_KEY']
+        self.embed_key = "unit-test-placeholder"
         self.model = "text-embedding-3-small"
         unittest.TestCase.setUp(self)
 
@@ -58,7 +56,7 @@ class TestSearchIndexManager(unittest.IsolatedAsyncioTestCase):
         mock_ix_client = AsyncMock()
         mock_aenter = AsyncMock()
         with patch(
-            'search_index_manager.SearchIndexClient',
+            'api.search_index_manager.SearchIndexClient',
                 return_value=mock_ix_client):
             mock_ix_client.__aenter__.return_value = mock_aenter
             rag = self._get_mock_rag(AsyncMock())
@@ -123,7 +121,7 @@ class TestSearchIndexManager(unittest.IsolatedAsyncioTestCase):
                 "from dimensions provided to constructor."):
             await rag.create_index(vector_index_dimensions=42)
 
-    @unittest.skip("Only for live tests.")
+    @unittest.skip("Classic live test requires migration and approved disposable Azure scope.")
     async def test_e2e(self):
         """Run search end to end."""
         async with DefaultAzureCredential() as creds:
@@ -173,10 +171,10 @@ class TestSearchIndexManager(unittest.IsolatedAsyncioTestCase):
             {'token': 'b', 'title': 'b.txt'}
         ])
         with patch(
-            'search_index_manager.SearchIndexClient',
+            'api.search_index_manager.SearchIndexClient',
                 return_value=mock_ix_client):
             with patch(
-                'search_index_manager.SearchClient',
+                'api.search_index_manager.SearchClient',
                     return_value=mock_serch_client):
                 mock_ix_client.__aenter__.return_value = mock_aenter
                 rag = self._get_mock_rag(AsyncMock())
@@ -192,55 +190,72 @@ class TestSearchIndexManager(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(search_result,
                                  "a, source: a.txt\n------\nb, source: b.txt")
 
-    @data(2, 4)
-    async def test_build_embeddings_file_mock(self, sentences_per_embedding):
-        """Use this test to build
-        the new embeddings file in the data directory."""
-        embedding_client = AsyncMock()
-        embedding_client.embed.retun_value = {'data': [[0, 0], [1, 1], [
-            2, 2]] if sentences_per_embedding == 4 else [[0, 0], [1, 1]]}
-        rag = SearchIndexManager(
-            endpoint=self.search_endpoint,
-            credential=AsyncMock(),
-            index_name=self.index_name,
-            dimensions=2,
-            model=self.model,
-            deployment_name=self.model,
-            embedding_endpoint=self.search_endpoint,
-            embed_api_key=self.embed_key,
-            embedding_client=embedding_client
-        )
+    async def test_build_embeddings_file_mock(self):
+        """Generate grounded CSV rows using the current OpenAI embeddings API."""
         sentences = [
-            f"This is {v} sentence" for v in [
+            f"This is {v} sentence." for v in [
                 'first', 'second', 'third', 'forth', 'fifth']]
-        with tempfile.TemporaryDirectory() as d:
-            data = ' '.join(sentences)
-            input_file = os.path.join(d, 'input.csv')
-            with open(input_file, 'w') as f:
-                f.write(data)
-            out_file = os.path.join(d, 'embeddings.csv')
-            await rag.build_embeddings_file(
-                input_directory=input_file,
-                output_file=out_file,
-                sentences_per_embedding=sentences_per_embedding
-            )
-            index = 1
-            with open(out_file, newline='') as fp:
-                reader = csv.DictReader(fp)
-                for row in reader:
-                    self.assertEqual(
-                        ' '.join(
-                            sentences[
-                                index * sentences_per_embedding: (
-                                    index + 1) * sentences_per_embedding]))
-                    self.assertListEqual(
-                        json.loads(
-                            row['embedding']), [
-                            index, index])
-                    self.assertEqual(row['document_reference'], 'input.csv')
-                    index += 1
+        for size in (2, 4):
+            with self.subTest(sentences_per_embedding=size):
+                chunks = [
+                    ' '.join(sentences[i:i+size])
+                    for i in range(0, len(sentences), size)
+                ]
+                embedding_client = AsyncMock()
+                embedding_client.embeddings.create.return_value = SimpleNamespace(
+                    data=[
+                        SimpleNamespace(embedding=[i, i])
+                        for i in range(len(chunks))
+                    ]
+                )
+                rag = SearchIndexManager(
+                    endpoint=self.search_endpoint,
+                    credential=AsyncMock(),
+                    index_name=self.index_name,
+                    dimensions=2,
+                    model=self.model,
+                    deployment_name="embedding-deployment",
+                    embedding_endpoint=self.search_endpoint,
+                    embed_api_key=self.embed_key,
+                    embedding_client=embedding_client
+                )
+                tokenizer = ModuleType("nltk.tokenize")
+                tokenizer.sent_tokenize = Mock(return_value=sentences)
+                nltk = ModuleType("nltk")
+                nltk.download = Mock(side_effect=AssertionError("Unexpected download"))
+                with tempfile.TemporaryDirectory() as d:
+                    with open(os.path.join(d, 'input.md'), 'w', encoding='utf-8') as f:
+                        f.write(' '.join(sentences))
+                    out_file = os.path.join(d, 'embeddings.csv')
+                    with patch.dict("sys.modules", {"nltk": nltk, "nltk.tokenize": tokenizer}):
+                        await rag.build_embeddings_file(d, out_file, size)
+                    with open(out_file, newline='', encoding='utf-8') as fp:
+                        rows = list(csv.DictReader(fp))
+                    self.assertEqual(len(rows), len(chunks))
+                    for index, row in enumerate(rows):
+                        self.assertEqual(row['token'], chunks[index])
+                        self.assertEqual(json.loads(row['embedding']), [index, index])
+                        self.assertEqual(row['title'], 'input.md')
+                embedding_client.embeddings.create.assert_awaited_once_with(
+                    input=chunks, dimensions=2, model="embedding-deployment"
+                )
+                nltk.download.assert_not_called()
 
-    @unittest.skip("Only for live tests.")
+    async def test_build_embeddings_rejects_invalid_configuration(self):
+        with tempfile.TemporaryDirectory() as d:
+            output = os.path.join(d, "embeddings.csv")
+            for client, path, size, error in [
+                (None, d, 4, ValueError),
+                (AsyncMock(), d, 0, ValueError),
+                (AsyncMock(), d, -1, ValueError),
+                (AsyncMock(), os.path.join(d, "missing"), 4, NotADirectoryError),
+            ]:
+                with self.subTest(path=path, size=size, error=error):
+                    with self.assertRaises(error):
+                        await self._get_mock_rag(client).build_embeddings_file(path, output, size)
+                    self.assertFalse(os.path.exists(output))
+
+    @unittest.skip("Classic live test requires migration and approved disposable Azure scope.")
     async def test_build_embeddings_file(self):
         """Use this test to build the new
         embeddings file in the data directory."""
@@ -271,7 +286,7 @@ class TestSearchIndexManager(unittest.IsolatedAsyncioTestCase):
                         sentences_per_embedding=10
                     )
 
-    @unittest.skip("Only for live tests.")
+    @unittest.skip("Classic live test requires migration and approved disposable Azure scope.")
     async def test_get_or_create(self):
         """Test index_name creation."""
         async with DefaultAzureCredential() as cred:

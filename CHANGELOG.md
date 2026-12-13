@@ -14,3 +14,4 @@
 - Replace retiring chat defaults with GPT-5.4-mini `2026-03-17` and retain versioned small embeddings with matching 100-dimensional vectors; record the verified retirement dates and remaining live-validation limits.
 - Align fixed Python runtime dependencies across both install paths and require Python 3.11 or later.
 - Preserve upstream identity authentication during regeneration instead of enabling local key authentication.
+- Update optional embedding-file generation to the current async OpenAI API without implicit tokenizer downloads, repair its offline tests and run them in backend CI.

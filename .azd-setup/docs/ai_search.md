@@ -12,32 +12,44 @@ In our provided example, the application includes a sample dataset containing in
 
 
 ## If you want to use your own dataset
-To create a custom embeddings file with your own data, you can use the provided helper class `SearchIndexManager`. Below is a straightforward way to build your own embeddings:
-```python
-from .api.search_index_manager import SearchIndexManager
+An embedding is a list of numbers that represents a piece of text. Use `SearchIndexManager` to group your Markdown sentences and generate a CSV file with `token`, `embedding` and `title` columns. Keep the model and vector dimensions consistent with your search index.
 
-search_index_manager = SearchIndexManager(
-    endpoint=your_search_endpoint,
-    credential=your_credentials,
-    index_name=your_index_name,
-    dimensions=100,
-    model=your_embedding_model,
-    deployment_name=your_embedding_model,
-    embedding_endpoint=your_search_endpoint_url,
-    embed_api_key=embed_api_key,
-    embedding_client=embedding_client
-)
-search_index_manager.build_embeddings_file(
-    input_directory=input_directory,
-    output_file=output_directory,
-    sentences_per_embedding=10
-)
+This optional preprocessing step needs NLTK and its sentence-tokenizer data prepared beforehand; they are not required to use the bundled vectors. The helper does not download packages or tokenizer data. See the [NLTK data instructions](https://www.nltk.org/data.html) and prepare data using your environment's approved process. Generating new embeddings calls Azure and can incur charges.
+
+Run these examples from `src`, inside an asynchronous function. Begin with an authenticated asynchronous `AIProjectClient` named `project_client`, as described in the [local development guide](local_development.md), and choose the embedding model:
+
+```python
+from api.search_index_manager import SearchIndexManager
+embedding_model = "text-embedding-3-small"
 ```
-- Make sure to replace `your_search_endpoint`, `your_credentials`, `your_index_name`, and `embedding_client` with your own Azure service details.
-- `your_embedding_model` is the model, used to build embeddings.
-- `your_search_endpoint_url` is the url of emedding endpoint, which will be used to create the vectorizer, and `embed_api_key` is the API key to access it.
-- Your input data should be placed in the folder specified by `input_directory`.
-- `sentences_per_embedding`  parameter specifies the number of sentences used to construct the embedding. The larger this number, the broader the context that will be identified during the similarity search.
+
+Next, supply your Search endpoint, authenticated credential and index name. Keep the example's 100 dimensions if you are using the template's small embedding model:
+
+```python
+settings = {
+    "endpoint": search_endpoint,
+    "credential": credential,
+    "index_name": index_name,
+    "dimensions": 100,
+}
+```
+
+Finally, set `embedding_deployment_name` to your Azure deployment name, which can differ from the model name. Set `embedding_endpoint` to the embedding resource endpoint, not the Search endpoint. Choose an input directory containing `.md` files and an output CSV path:
+
+```python
+async with project_client.get_openai_client() as embedding_client:
+    manager = SearchIndexManager(
+        **settings, model=embedding_model,
+        deployment_name=embedding_deployment_name,
+        embedding_endpoint=embedding_endpoint, embed_api_key=None,
+        embedding_client=embedding_client,
+    )
+    await manager.build_embeddings_file(
+        input_directory=input_directory, output_file=output_file, sentences_per_embedding=10
+    )
+```
+
+The helper uses the current [OpenAI embeddings API](https://learn.microsoft.com/azure/foundry/openai/how-to/embeddings). `sentences_per_embedding` must be positive; a larger value groups more sentences into each vector. `embed_api_key=None` leaves the Search vectorizer on managed identity, so ensure that its identity has the required access before using the index. Do not copy keys into this example.
 
 ## Deploying the Application with AI index search enabled
 To deploy your application using the AI index search feature, set the following environment variables locally:

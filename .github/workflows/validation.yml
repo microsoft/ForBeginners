@@ -47,6 +47,9 @@ jobs:
       - name: Test current Foundry runtime
         working-directory: .azd-setup/src
         run: python -m unittest discover -s tests -v
+      - name: Test Search grounding helpers offline
+        working-directory: .azd-setup/src
+        run: python -m unittest discover -s ../tests -v
       - name: Check Gunicorn configuration
         working-directory: .azd-setup/src
         run: python -m gunicorn --check-config api.main:create_app
