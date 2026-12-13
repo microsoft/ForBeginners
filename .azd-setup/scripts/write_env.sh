@@ -1,5 +1,12 @@
 #!/bin/bash
 
+set -e
+
+if ! azd env get-values > /dev/null; then
+    echo "Unable to read the selected azd environment; existing local configuration was not changed." >&2
+    exit 1
+fi
+
 # Define the .env file path
 ENV_FILE_PATH="src/.env"
 

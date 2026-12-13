@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Make both local environment writers stop on file errors and preserve configuration when the selected azd environment cannot be read.
+- Stop the PowerShell credential helper when Azure CLI operations fail instead of reporting successful setup.
 - Preserve products with colliding catalogue filenames and align mocked quota responses with the current model defaults.
 - Include dataset and historical evaluation Python samples in the custom CodeQL configuration alongside the hidden application; applying this configuration to default setup still requires maintainer action.
 

@@ -1,3 +1,11 @@
+$ErrorActionPreference = 'Stop'
+
+$null = azd env get-values
+if ($LASTEXITCODE -ne 0) {
+    Write-Error 'Unable to read the selected azd environment; existing local configuration was not changed.'
+    exit 1
+}
+
 # Define the .env file path
 $envFilePath = "src\.env"
 

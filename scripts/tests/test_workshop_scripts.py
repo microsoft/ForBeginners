@@ -214,5 +214,134 @@ class ProductGenerationTests(unittest.TestCase):
             self.assertFalse((folder / "products").exists())
 
 
+@unittest.skipUnless(shutil.which("pwsh"), "PowerShell is required for credential setup tests")
+class CredentialSetupTests(unittest.TestCase):
+    def test_native_failures_stop_before_success_or_further_changes(self):
+        wrapper = r"""
+function azd {
+    $global:LASTEXITCODE=0
+    switch ($args[2]) {
+        'AZURE_SUBSCRIPTION_ID' { '11111111-2222-3333-4444-555555555555' }
+        default { 'offline-fixture' }
+    }
+}
+function Read-Host {
+    param($Prompt, [switch]$AsSecureString)
+    if ($AsSecureString) {
+        ConvertTo-SecureString 'sample-password' -AsPlainText -Force
+    } else { 'sample-user' }
+}
+function az {
+    $operation = $args[0..1] -join ' '
+    if ($operation -in @('containerapp secret', 'containerapp revision')) {
+        $operation = $args[0..2] -join ' '
+    }
+    [IO.File]::AppendAllText($env:TEST_CALLS, "$operation`n")
+    $global:LASTEXITCODE=0
+    if ($operation -eq $env:TEST_FAILURE) {
+        $global:LASTEXITCODE=7
+        return
+    }
+    if ($operation -eq 'account show') { '{"user":{"name":"offline-fixture"}}' }
+    if ($operation -eq 'containerapp revision list') { 'sample-revision' }
+}
+& $args[0]
+"""
+        target = ROOT / ".azd-setup" / "scripts" / "setup_credential.ps1"
+        failures = (
+            "account set", "containerapp secret set", "containerapp update",
+            "containerapp revision list", "containerapp revision restart", "",
+        )
+        for failure in failures:
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                script = folder / "run.ps1"
+                script.write_text(wrapper, encoding="utf-8")
+                log = folder / "calls"
+                result = subprocess.run(
+                    [shutil.which("pwsh"), "-NoProfile", "-NonInteractive",
+                     "-File", str(script), str(target)],
+                    cwd=folder, capture_output=True, text=True, encoding="utf-8",
+                    timeout=30, env={**os.environ, "TEST_FAILURE": failure,
+                                     "TEST_CALLS": str(log)},
+                )
+                calls = log.read_text().splitlines()
+                if failure:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(calls[-1], failure)
+                    self.assertNotIn("Successfully restarted", result.stdout)
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(calls[-1], "containerapp revision restart")
+                    self.assertIn("Successfully restarted", result.stdout)
+
+
+class EnvironmentWriterTests(unittest.TestCase):
+    def run_writer(self, dialect, folder, exit_code=0):
+        target = ROOT / ".azd-setup" / "scripts" / f"write_env.{dialect}"
+        if dialect == "sh":
+            binary = folder / "azd"
+            binary.write_text(
+                '#!/bin/bash\n'
+                'if [[ "$2" == get-values ]]; then exit "$TEST_AZD_EXIT"; fi\n'
+                'echo sample-value\n',
+                encoding="utf-8",
+            )
+            binary.chmod(0o755)
+            command = [BASH, str(target)]
+        else:
+            escaped_target = str(target).replace("'", "''")
+            command = [
+                shutil.which("pwsh"), "-NoProfile", "-NonInteractive", "-Command",
+                "function azd { "
+                "if ($args[1] -eq 'get-values') { "
+                "$global:LASTEXITCODE=[int]$env:TEST_AZD_EXIT; return }; "
+                "$global:LASTEXITCODE=0; 'sample-value' }; "
+                f"& '{escaped_target}'",
+            ]
+        return subprocess.run(
+            command, cwd=folder, capture_output=True, text=True, timeout=30,
+            env={**os.environ, "PATH": str(folder) + os.pathsep + os.environ["PATH"],
+                 "TEST_AZD_EXIT": str(exit_code)},
+        )
+
+    def check_writers(self, scenario):
+        if not BASH and not shutil.which("pwsh"):
+            self.skipTest("Bash or PowerShell is required for environment writer tests")
+        for dialect, command in (("sh", BASH), ("ps1", shutil.which("pwsh"))):
+            if not command:
+                continue
+            with self.subTest(dialect=dialect), tempfile.TemporaryDirectory() as temp:
+                scenario(dialect, Path(temp))
+
+    def test_missing_source_directory_fails(self):
+        def scenario(dialect, folder):
+            result = self.run_writer(dialect, folder)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse((folder / "src" / ".env").exists())
+        self.check_writers(scenario)
+
+    def test_unavailable_environment_preserves_existing_configuration(self):
+        def scenario(dialect, folder):
+            (folder / "src").mkdir()
+            config = folder / "src" / ".env"
+            config.write_text("KEEP=original\n")
+            result = self.run_writer(dialect, folder, exit_code=9)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(config.read_text(), "KEEP=original\n")
+            self.assertIn("not changed", result.stderr)
+        self.check_writers(scenario)
+
+    def test_selected_environment_is_written(self):
+        def scenario(dialect, folder):
+            (folder / "src").mkdir()
+            result = self.run_writer(dialect, folder)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            config = (folder / "src" / ".env").read_text(encoding="utf-8-sig")
+            self.assertIn("AZURE_EXISTING_AIPROJECT_ENDPOINT=sample-value", config)
+            self.assertIn("AZURE_AI_EMBED_DIMENSIONS=sample-value", config)
+        self.check_writers(scenario)
+
+
 if __name__ == "__main__":
     unittest.main()

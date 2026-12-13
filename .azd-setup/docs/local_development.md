@@ -61,6 +61,8 @@ cd ../..
 
 Create a local, ignored `.env` file in the `src` directory and fill in the values for your approved deployment. Never commit or share its contents.
 
+With the intended azd environment selected, run `bash scripts/write_env.sh` or `.\scripts\write_env.ps1` from the template root to populate this file from its local values. These helpers stop on file errors and leave existing configuration unchanged if the selected environment cannot be read.
+
 Use an account-based Foundry project endpoint, such as `https://<account>.services.ai.azure.com/api/projects/<project>`. Set `AZURE_AI_AGENT_NAME` and `AZURE_AI_AGENT_DEPLOYMENT_NAME`. An optional `AZURE_EXISTING_AGENT_ID` must be a current agent's `name:version`, not a classic `asst_...` identifier. See [model and migration settings](deploy_customization.md#customizing-model-deployments).
 
 ## Running the Development Server
