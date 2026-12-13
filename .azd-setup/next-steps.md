@@ -21,9 +21,9 @@ Configure environment variables for running services by updating `settings` in [
 
 ### Configure CI/CD pipeline
 
-1. Create a workflow pipeline file locally. The following starters are available:
-   - [Deploy with GitHub Actions](https://github.com/Azure-Samples/azd-starter-bicep/blob/main/.github/workflows/azure-dev.yml)
-   - [Deploy with Azure Pipelines](https://github.com/Azure-Samples/azd-starter-bicep/blob/main/.azdo/pipelines/azure-dev.yml)
+1. Create a workflow pipeline file using the appropriate azd guide:
+   - [Configure a pipeline using GitHub Actions](https://learn.microsoft.com/azure/developer/azure-developer-cli/pipeline-github-actions)
+   - [Configure a pipeline using Azure Pipelines](https://learn.microsoft.com/azure/developer/azure-developer-cli/pipeline-azure-pipelines)
 2. Run `azd pipeline config` to configure the deployment pipeline to connect securely to Azure.
 
 ## What was added
