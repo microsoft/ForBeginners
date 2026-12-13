@@ -34,7 +34,7 @@ _We encourage the community to fork and extend this repository for their own Mic
 
 Not familiar with [AZD templates](https://learn.microsoft.com/azure/developer/azure-developer-cli/azd-templates?tabs=csharp)? Explore the new [AZD For Beginners](https://github.com/microsoft/azd-for-beginners) curriculum for a step-by-step introduction to the [Azure Developer CLI](https://aka.ms/azd) and fundamentals of AZD templates.
 
-This project powers the [eight-module AZD for AI Developers workshop](https://github.com/microsoft/AZD-for-beginners/blob/main/workshop/README.md). Think of this template as a _learning sandbox_: explore its files, check its configuration, and then customise it for your own data and scenario.
+This project powers the [AZD for AI Developers workshop](https://github.com/microsoft/AZD-for-beginners/blob/main/workshop/README.md). Think of this template as a _learning sandbox_: explore its files, check its configuration, and then customise it for your own data and scenario.
 
 **Learn more about azd:** ForBeginners supplies the sandbox template; [AZD for Beginners](https://github.com/microsoft/AZD-for-beginners) supplies the full, structured, hands-on course. Start with [Chapter 1: Foundation](https://github.com/microsoft/AZD-for-beginners/blob/main/docs/chapter-01-foundation/README.md), or use the [local workshop guide](docs/index.md) to choose a topic.
 

@@ -17,7 +17,7 @@ You can read and explore this sandbox without creating Azure resources. For a co
 
 Start with the [workshop overview](guide/index.md) to find the application, infrastructure and setup scripts. The local guide explains this sandbox; it does not replace the companion course.
 
-For guided exercises, follow the [eight-module interactive workshop](https://github.com/microsoft/AZD-for-beginners/blob/main/workshop/README.md): introduction, selection, validation, deconstruction, configuration, customisation, teardown and wrap-up.
+For guided exercises, follow the [interactive workshop](https://github.com/microsoft/AZD-for-beginners/blob/main/workshop/README.md), which includes an introduction, hands-on modules, and a wrap-up.
 
 !!! warning "Before deploying"
 

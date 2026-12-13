@@ -2,7 +2,7 @@
 
 This repository contains a customised Microsoft Foundry application in `.azd-setup/`. Start with that checked-in project rather than regenerating it: the root scripts are maintainer tools that can change files, sign-in state and Azure resources.
 
-For guided learning, follow the [eight-module AZD for Beginners workshop](https://github.com/microsoft/AZD-for-beginners/blob/main/workshop/README.md). This guide explains the sandbox's operational boundaries; it is not evidence that your account, region or model quota has been validated.
+For guided learning, follow the [AZD for Beginners workshop](https://github.com/microsoft/AZD-for-beginners/blob/main/workshop/README.md). This guide explains the sandbox's operational boundaries; it is not evidence that your account, region or model quota has been validated.
 
 ## Prerequisites
 
@@ -88,7 +88,7 @@ Content-recording traces can contain prompts, responses and personal data. Enabl
 
 ## Maintain or regenerate a separate copy
 
-The checked-in template records its upstream 1.0.4 origin but now uses Azure AI Projects 2.3.0 and the current Foundry Agents API. The root `2-setup-azd` script initialises the upstream branch you select, defaulting to mutable `main`; this may produce a different SDK generation or architecture. It refuses to overwrite an existing `azure.yaml`. Back up your work and use a separate disposable copy when regenerating.
+The checked-in template records its upstream 1.0.4 origin but now uses the Microsoft Foundry SDK package `azure-ai-projects` 2.3.0 and the current Foundry Agents API. The root `2-setup-azd` script initialises the upstream branch you select, defaulting to mutable `main`; this may produce a different SDK generation or architecture. It refuses to overwrite an existing `azure.yaml`. Back up your work and use a separate disposable copy when regenerating.
 
 The customiser selects Sweden Central, GPT-5.4-mini `2026-03-17` with GlobalStandard chat capacity 100, and text-embedding-3-small version `1` with GlobalStandard capacity 50 and 100 dimensions. It enables Azure AI Search (`zava-products`), tracing and content recording, unlike the checked-in defaults. Review these cost and data-recording choices before use; they are not a production security recommendation or a guarantee of quota.
 

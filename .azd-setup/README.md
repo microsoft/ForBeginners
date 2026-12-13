@@ -12,9 +12,9 @@ The agent leverages the Foundry Agent Service and utilizes file search for knowl
 
 This solution deploys a web-based chat application with an AI agent running in Azure Container App.
 
-The agent uses Foundry Agent Service with File Search by default, or optional Azure AI Search, to retrieve knowledge and generate responses with citations. Monitoring and tracing are optional.
+The agent uses Microsoft Foundry Agent Service with File Search by default, or optional Foundry IQ (Azure AI Search), to retrieve knowledge and generate responses with citations. Monitoring and tracing are optional.
 
-This solution creates a Microsoft Foundry project and Azure AI services. More details about the resources can be found in the [resources](#resources) documentation. The application uses Azure AI Projects 2.3.0 with versioned agents and the conversations/Responses API; see the [migration boundaries](docs/local_development.md).
+This solution creates a Microsoft Foundry project and Azure AI services. More details about the resources can be found in the [resources](#resources) documentation. The application uses the Microsoft Foundry SDK package `azure-ai-projects` 2.3.0 with versioned agents and the conversations/Responses API; see the [migration boundaries](docs/local_development.md).
 
 Instructions are provided for deployment through GitHub Codespaces, VS Code Dev Containers, and your local development environment.
 
@@ -103,22 +103,23 @@ The majority of the Azure resources used in this infrastructure are on usage-bas
 
 You can try the [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator) for the resources:
 
-- **Microsoft Foundry**: Review current project and connected-service costs; do not assume the deployed solution is free. [Pricing](https://azure.microsoft.com/pricing/details/ai-studio/)
+- **Microsoft Foundry**: Review current project and connected-service costs; do not assume the deployed solution is free. [Pricing](https://azure.microsoft.com/pricing/details/microsoft-foundry/)
 - **Azure Storage Account**: Standard tier, LRS. Pricing is based on storage and operations. [Pricing](https://azure.microsoft.com/pricing/details/storage/blobs/)  
 - **Azure AI Services**: S0 tier, defaults to GPT-5.4-mini `2026-03-17` on GlobalStandard. Pricing is based on token count. [Pricing](https://azure.microsoft.com/pricing/details/cognitive-services/)
 - **Azure Container App**: Consumption tier with 0.5 CPU, 1GiB memory/storage. Pricing is based on resource allocation, and each month allows for a certain amount of free usage. [Pricing](https://azure.microsoft.com/pricing/details/container-apps/)  
 - **Log analytics**: Pay-as-you-go tier. Costs based on data ingested. [Pricing](https://azure.microsoft.com/pricing/details/monitor/)  
 - **Agent Evaluations**: Incurs the cost of your provided model deployment used for local evaluations.  
-- **AI Red Teaming Agent**: Leverages Azure AI Risk and Safety Evaluations to assess attack success from the automated AI red teaming scan. Users are billed based on the consumption of Risk and Safety Evaluations as listed in [our Azure pricing page](https://azure.microsoft.com/pricing/details/ai-foundry/). Click on the tab labeled “Complete AI Toolchain” to view the pricing details.
+- **AI Red Teaming Agent**: Evaluation and red-teaming features can incur model and risk-evaluation charges. Review current [Microsoft Foundry pricing](https://azure.microsoft.com/pricing/details/microsoft-foundry/) and the [current cloud workflow](https://learn.microsoft.com/azure/foundry/how-to/develop/run-ai-red-teaming-cloud); the inherited script in this repository has not been migrated or validated.
+- **Azure AI Search (optional)**: The Basic service uses one replica and one partition and incurs service charges. The current infrastructure sets semantic ranking to `disabled`; do not assume the Free plan's monthly 1,000-request allowance is enabled. Review the current [semantic-ranker plan and billing guidance](https://learn.microsoft.com/azure/search/semantic-how-to-enable-disable).
 
 ⚠️ To avoid unnecessary costs, remember to take down your app if it's no longer in use,
 by following the deployment guide and running `azd down --force --purge` from the correct environment.
 
 ### Security guidelines
 
-This template also uses [Managed Identity](https://learn.microsoft.com/entra/identity/managed-identities-azure-resources/overview) for local development and deployment.
+Local development uses your Microsoft Entra sign-in through `DefaultAzureCredential`; deployed resources use managed identities where configured. Learn more about [managed identities](https://learn.microsoft.com/entra/identity/managed-identities-azure-resources/overview).
 
-To ensure continued best practices in your own repository, we recommend that anyone creating solutions based on our templates ensure that the [Github secret scanning](https://docs.github.com/code-security/secret-scanning/about-secret-scanning) setting is enabled.
+To ensure continued best practices in your own repository, we recommend that anyone creating solutions based on our templates ensure that [GitHub secret scanning](https://docs.github.com/code-security/secret-scanning/about-secret-scanning) is enabled.
 
 You may want to consider additional security measures, such as:
 
@@ -127,7 +128,7 @@ You may want to consider additional security measures, such as:
 
 > **Important Security Notice** <br/>
 This template, the application code and configuration it contains, has been built to showcase Microsoft Azure specific services and tools. We strongly advise our customers not to make this code part of their production environments without implementing or enabling additional security features.  <br/><br/>
-For a more comprehensive list of best practices and security recommendations for Intelligent Applications, [visit our official documentation](https://learn.microsoft.com/en-us/azure/ai-foundry/).
+For a more comprehensive list of best practices and security recommendations for intelligent applications, [visit Microsoft Foundry documentation](https://learn.microsoft.com/azure/foundry/).
 
 ### Resources
 
@@ -135,12 +136,12 @@ This template creates everything you need to get started with Microsoft Foundry:
 
 | Resource | Description |
 |----------|-------------|
-| [Azure AI Project](https://learn.microsoft.com/azure/ai-studio/how-to/create-projects) | Provides a collaborative workspace for AI development with access to models, data, and compute resources |
+| [Microsoft Foundry project](https://learn.microsoft.com/azure/foundry/how-to/create-projects) | Provides a collaborative workspace for AI development with access to models, data, and compute resources |
 | [Azure OpenAI Service](https://learn.microsoft.com/azure/ai-services/openai/) | Powers the agent with GPT-5.4-mini `2026-03-17`; optional Azure AI Search uses text-embedding-3-small version `1`. Replacements must support the configured agent tools, region and deployment SKU; see [model customisation](docs/deploy_customization.md#customizing-model-deployments). |
 | [Azure Container Apps](https://learn.microsoft.com/azure/container-apps/) | Hosts and scales the web application with serverless containers |
 | [Azure Container Registry](https://learn.microsoft.com/azure/container-registry/) | Stores and manages container images for secure deployment |
 | [Storage Account](https://learn.microsoft.com/azure/storage/blobs/) | Provides blob storage for application data and file uploads |
-| [AI Search Service](https://learn.microsoft.com/azure/search/) | *Optional* - Enables hybrid search capabilities combining semantic and vector search |
+| [Foundry IQ (Azure AI Search)](https://learn.microsoft.com/azure/search/) | *Optional* - Provides hybrid retrieval from a configured search index |
 | [Application Insights](https://learn.microsoft.com/azure/azure-monitor/app/app-insights-overview) | *Optional* - Provides application performance monitoring, logging, and telemetry for debugging and optimization |
 | [Log Analytics Workspace](https://learn.microsoft.com/azure/azure-monitor/logs/log-analytics-workspace-overview) | *Optional* - Collects and analyzes telemetry data for monitoring and troubleshooting |
 

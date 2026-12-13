@@ -1,7 +1,7 @@
 
-# Getting Started with Agents Using Azure AI Foundry: Deployment customization
+# Getting Started with Agents Using Microsoft Foundry: Deployment customization
 
-This document describes how to customize the deployment of the Agents Chat with Azure AI Foundry. Once you follow the steps here, you can run `azd up` as described in the section below.
+This document describes how to customize the deployment of the agent chat application with Microsoft Foundry. Once you follow these steps, you can run `azd up` as described in the [deployment guide](deployment.md).
 
 * [Use existing resources](#use-existing-resources)
 * [Enabling and disabling resources provision](#enabling-and-disabling-resources-provision)
@@ -9,39 +9,38 @@ This document describes how to customize the deployment of the Agents Chat with 
 * [Customizing model deployments](#customizing-model-deployments)
 
 ## Use existing resources
-Be default, this template provisions a new resource group along with other resources.   If you already have provisioned Azure AI Foundry and Azure AI Foundry Project (not a hub based project), you might reuse these resources by setting:
+
+By default, this template provisions a new resource group and resources. You can reuse an existing Microsoft Foundry account-based project by setting:
 
 To find the value:
 
-1. Open the azure portal
-2. Navigate to the AI foundry resource
-3. Select projects in the sidebar and open the desired project
-4. Oo to 'Resource Management' -> 'Properties' in the sidebar
-5. Copy the value from 'Resource ID'
+1. Open the Azure portal and navigate to the Microsoft Foundry account.
+2. Select **Projects** and open the project.
+3. Open the project's properties and copy its **Resource ID**.
 
 ```shell
 azd env set AZURE_EXISTING_AIPROJECT_RESOURCE_ID "/subscriptions/<your-azure-subid>/resourceGroups/<your-rg>/providers/Microsoft.CognitiveServices/accounts/<your-ai-services-account-name>/projects/<your-project-name>"
 ```
 
-Notices that Application Insight and AI Search will not be created in this scenario.
+Note that this setup does not create Application Insights or Azure AI Search for an existing project.
 
 
 ## Enabling and disabling resources provision
 
 By default, provisioning Application Insights is enabled, and AI Search is disabled.  The default setting can be changed by:
 
-* To enable AI Search, run `azd env set USE_AZURE_AI_SEARCH_SERVICE true`
-* To disable Application Insights, run `azd env set USE_APPLICATION_INSIGHTS false`
+* To enable Azure AI Search, run `azd env set USE_AZURE_AI_SEARCH_SERVICE true`.
+* To disable Application Insights, run `azd env set USE_APPLICATION_INSIGHTS false`.
 
-Once you disable these resources, they will not be deployed when you run `azd up`.
+Review the resulting infrastructure with `azd provision --preview` before running `azd up`.
 
 ## Customizing resource names
 
 By default, this template will use a naming convention with unique strings to prevent naming collisions within Azure.
 To override default naming conventions, the following keys can be set:
 
-* `AZURE_AIPROJECT_NAME` - The name of the Azure AI Foundry project
-* `AZURE_AISERVICES_NAME` - The name of the Azure AI Foundry
+* `AZURE_AIPROJECT_NAME` - The name of the Microsoft Foundry project.
+* `AZURE_AISERVICES_NAME` - The name of the Microsoft Foundry account.
 * `AZURE_STORAGE_ACCOUNT_NAME` - The name of the Storage Account
 * `AZURE_APPLICATION_INSIGHTS_NAME` - The name of the Application Insights instance
 * `AZURE_LOG_ANALYTICS_WORKSPACE_NAME` - The name of the Log Analytics workspace used by Application Insights
@@ -50,9 +49,9 @@ To override any of those resource names, run `azd env set <key> <value>` before 
 
 ## Customizing model deployments
 
-This app uses the current Foundry Agents API with `azure-ai-projects==2.3.0`, versioned prompt agents, conversations, and responses. It does not use classic threads and runs. Existing infrastructure already creates `Microsoft.CognitiveServices/accounts` and `accounts/projects`; hub-based projects are not compatible.
+This app uses the current Microsoft Foundry SDK package (`azure-ai-projects==2.3.0`), versioned prompt agents, conversations, and the Responses API. It does not use classic threads and runs. The infrastructure creates `Microsoft.CognitiveServices/accounts` and `accounts/projects`; hub-based projects are not compatible.
 
-The default is `gpt-5.4-mini`, version `2026-03-17`, deployed as `GlobalStandard`. Verified on **2026-12-12**, its published retirement is **2027-09-21**, beyond the eight-month horizon of **2027-08-12**. Both File Search and Azure AI Search are supported for this individual model. The five regions allowed by `infra/main.bicep` support the model and both grounding tools. Regional availability does not guarantee subscription access, quota, or capacity.
+The default is `gpt-5.4-mini`, version `2026-03-17`, deployed as `GlobalStandard`. Verified on **2026-12-12**, its published retirement is **2027-09-21**, beyond the eight-month horizon of **2027-08-12**. Both File Search and Foundry IQ (Azure AI Search) are supported for this individual model. The five regions allowed by `infra/main.bicep` support the model and both grounding tools. Regional availability does not guarantee subscription access, quota, or capacity.
 
 Sources: [retirement schedule](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule), [model region availability](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability?pivots=standard), and [agent model/tool support](https://learn.microsoft.com/azure/foundry/agents/concepts/limits-quotas-regions#tool-support-by-region-and-model). Recheck these before deployment.
 

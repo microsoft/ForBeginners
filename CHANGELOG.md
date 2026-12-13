@@ -19,3 +19,6 @@
 - Keep embedding chunks within their source document and avoid blocking the event loop during the Search delay.
 - Replace two missing inherited pipeline examples with official azd guides and correct three Azure role-reference anchors.
 - Correct internal guide links and data/infrastructure paths; distinguish live resource initialisation from offline configuration checks and remove forced agent-recreation claims.
+- Refresh Markdown guidance for current Microsoft Foundry naming, SDKs, APIs, model defaults, Search paths, cleanup, and troubleshooting; clarify that inherited App Service and classic evaluation examples do not describe the deployed sample.
+- Restore the empty Metric Washer catalog page and replace unsupported sample prompts with questions grounded in the included product data.
+- Add root agent guidance for learner-focused documentation, current Foundry references, validation, and repository safety boundaries.

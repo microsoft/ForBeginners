@@ -1,6 +1,8 @@
 # Set Up Authentication in Azure App Service
 
-This document provides step-by-step instructions to configure Azure App Registrations for a front-end application.
+> **Scope:** These steps configure built-in authentication for Azure App Service. This repository's application runs in Azure Container Apps, so this guide does not configure authentication for the sample deployment. See the [deployment guide](deployment.md) for the sample's identity and security information.
+
+This document provides step-by-step instructions to configure Microsoft Entra authentication for an Azure App Service front end.
 
 ## Prerequisites
 
@@ -21,12 +23,12 @@ This document provides step-by-step instructions to configure Azure App Registra
 
 ![Add Provider](./images/azure-app-service-auth-setup/AppAuthIdentityProvider.png)
 
-4. Select the first option `Microsoft Entra Id` from the drop-down list and select `client secret expiration` under App registration.
+4. Select `Microsoft Entra ID` from the drop-down list and select the client secret expiration under **App registration**.
 > NOTE: If `Create new app registration` is disabled, then go to [Create new app registration](create_new_app_registration.md) and come back to this step to complete the app authentication.
 
 ![Add Provider](./images/azure-app-service-auth-setup/AppAuthIdentityProviderAdd.png)
 
-5. Accept the default values and click on `Add` button to go back to the previous page with the idenity provider added.
+5. Accept the default values and select **Add** to return to the previous page with the identity provider added.
 
 ![Add Provider](./images/azure-app-service-auth-setup/AppAuthIdentityProviderAdded.png)
 

@@ -1,28 +1,21 @@
-# Sample Questions
+# Sample questions
 
-By default, agents use OpenAI's file search capability with the documents in the `src/files` folder. To enable Azure AI Search instead, set the environment variable before the first time of provision and deployment:
+By default, the agent uses File Search with files from `src/files/`. Optional Azure AI Search uses the precomputed product-text vectors in `src/api/data/embeddings.csv`; it does not index the customer JSON files. To enable the Azure AI Search resource, set the azd value before provisioning and follow the [deployment guide](deployment.md).
 
-```shell
-azd env set USE_AZURE_AI_SEARCH_SERVICE true
-```
+## File Search
 
-When Azure AI Search is enabled, the system uses pre-computed embeddings from `src/data/embeddings.csv` rather than processing the individual files in the `src/files` folder.
+- What features does the Alpine Explorer Tent include?
+- What does the sample customer data say about previous camping-gear orders?
+- Compare the TrailMaster X4 Tent with the Alpine Explorer Tent.
+- What weather-protection details are listed for the Alpine Explorer Tent?
+- What warranty information is provided for the TrailBlaze Hiking Pants?
 
-## Samples for OpenAI's file search
-To help you get started for OpenAI's file search, here are some **Sample Prompts**:
+## Foundry IQ (Azure AI Search)
 
-- What's the best tent under $200 for two people, and what features does it include?
-- What has David Kim purchased in the past, and based on his buying patterns, what other products might interest him?
-- Compare hiking boots from different brands in your inventory - which ones offer the best value for durability and comfort?
-- How do I set up the Alpine Explorer Tent, and what should I know about its weather protection features?
-- I'm planning a 3-day camping trip for my family. What complete setup would you recommend under $500, and why?
+These questions use product information included in the bundled Markdown vectors:
 
-## Samples for Azure AI Search
-To help you get started for Aure AI Search, here are some **Sample Prompts**:
-
-- Which products have wireless charging capabilities and what are their battery life specifications?
-- Find products designed for comfort and temperature control - what features do they offer?
-- What care and maintenance instructions are available for electronic products with waterproof features?
-- Show me products that integrate with smart home devices or have AI-powered features.
-- What troubleshooting guides and warranty information are available for augmented reality products?
+- What water-resistance features are listed for the TrailMaster X4 Tent?
+- Compare the capacity and weather protection of the Alpine Explorer Tent and TrailMaster X4 Tent.
+- What warranty information is provided for the TrailBlaze Hiking Pants?
+- Which product details are given for the BaseCamp Folding Table?
 
