@@ -6,6 +6,7 @@ import tempfile
 import unittest
 import sys
 import json
+import csv
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -172,6 +173,45 @@ class WorkshopScriptTests(unittest.TestCase):
         )
         self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
         self.assertEqual(bicep.read_text(), transformed)
+
+
+class ProductGenerationTests(unittest.TestCase):
+    def test_catalogue_keeps_every_sku_and_can_be_regenerated(self):
+        source = ROOT / "data" / "zava"
+        with (source / "products.csv").open(encoding="utf-8", newline="") as file:
+            rows = list(csv.DictReader(file))
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            shutil.copyfile(source / "products.csv", folder / "products.csv")
+            for _ in range(2):
+                result = subprocess.run(
+                    [sys.executable, str(source / "generate_product_files.py")],
+                    cwd=folder, capture_output=True, text=True, timeout=30,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                files = list((folder / "products").glob("*.md"))
+                self.assertEqual(len(files), len(rows))
+                content = "\n".join(file.read_text(encoding="utf-8") for file in files)
+                for row in rows:
+                    self.assertIn(f"**SKU:** {row['sku']}  \n", content)
+
+    def test_ambiguous_names_and_skus_fail_before_writing(self):
+        source = ROOT / "data" / "zava"
+        with (source / "products.csv").open(encoding="utf-8", newline="") as file:
+            row = next(csv.DictReader(file))
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            with (folder / "products.csv").open("w", encoding="utf-8", newline="") as file:
+                writer = csv.DictWriter(file, fieldnames=row.keys())
+                writer.writeheader()
+                writer.writerows([row, row])
+            result = subprocess.run(
+                [sys.executable, str(source / "generate_product_files.py")],
+                cwd=folder, capture_output=True, text=True, timeout=30,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("distinct filenames", result.stderr)
+            self.assertFalse((folder / "products").exists())
 
 
 if __name__ == "__main__":

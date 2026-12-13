@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve products with colliding catalogue filenames and align mocked quota responses with the current model defaults.
+
 - Clarify that ForBeginners is a sandbox and link its workshop pages to the structured AZD for Beginners course.
 - Update current-product terminology, prerequisites, costs, cleanup and security guidance.
 - Correct the MkDocs canonical URL, navigation and duplicate development requirement.
