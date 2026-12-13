@@ -40,7 +40,7 @@ In this template, we show how these evaluations can be performed during differen
   - `AZURE_EXISTING_AGENT_ID`: AI Agent Id, with fallback logic to look up agent Id by name `AZURE_AI_AGENT_NAME`
   - `AZURE_AI_AGENT_DEPLOYMENT_NAME`: Deployment model used by the AI-assisted evaluators, with fallback logic to your agent model
 
-** (Optional) All of these are generated locally in [`.env`](../src/.env) after executing `azd up` except `AZURE_EXISTING_AGENT_ID` which is generated remotely.  To find this variables remotely in Container App, follow this:
+**(Optional)** Keep local values in an ignored `.env` file as described in [environment configuration](local_development.md#4-environment-configuration), not in Git. The lookup below describes the historical classic agent ID used by this unmigrated example:
 
 1. Go to [Azure AI Foundry Portal](https://ai.azure.com/) and sign in
 2. Click on your project from the homepage

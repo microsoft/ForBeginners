@@ -1,8 +1,14 @@
 # Local Development Guide
 
-This guide helps you set up a local development environment to test and modify the AI agents application. Make sure you first [deployed the app](#deploying-with-azd) to Azure before running the development server.
+This guide helps you set up a local development environment to test and modify the AI agents application. First complete the [deployment guide](deployment.md) in an approved disposable Azure environment.
+
+Start each command block from the template project root, `.azd-setup/`. The setup and build blocks return you to that directory. Keep local credentials and configuration out of Git.
 
 ## Prerequisites
+
+Use a Python virtual environment to keep this application's packages separate from other projects. The frontend also needs Node.js and pnpm to build the files served by the backend.
+
+You need an existing, approved Azure deployment and permission to use its Foundry project. A local server still calls Azure services; running it locally does not remove service charges or access requirements.
 
 - Python 3.11 or later (the application container uses Python 3.13)
 - [Node.js](https://nodejs.org/) (v20 or later)
@@ -10,6 +16,10 @@ This guide helps you set up a local development environment to test and modify t
 - An Azure deployment of the application (completed via `azd up`)
 
 ## Environment Setup
+
+Prepare the Python and frontend dependencies before starting the server. They serve different purposes: Python runs the API, while the frontend build produces the browser interface.
+
+Use your environment's approved package sources. These commands describe setup, not evidence that your network, dependencies or Azure access have been validated.
 
 ### 1. Python Environment
 
@@ -34,6 +44,7 @@ Navigate to the `src` directory and install Python packages:
 ```shell
 cd src
 python -m pip install -r requirements.txt
+cd ..
 ```
 
 ### 3. Frontend Setup
@@ -43,15 +54,20 @@ Navigate to the frontend directory and setup for React UI:
 ```shell
 cd src/frontend
 pnpm run setup
+cd ../..
 ```
 
 ### 4. Environment Configuration
 
-Fill in the environment variables in `.env` file in the `src` directory.
+Create a local, ignored `.env` file in the `src` directory and fill in the values for your approved deployment. Never commit or share its contents.
 
 Use an account-based Foundry project endpoint, such as `https://<account>.services.ai.azure.com/api/projects/<project>`. Set `AZURE_AI_AGENT_NAME` and `AZURE_AI_AGENT_DEPLOYMENT_NAME`. An optional `AZURE_EXISTING_AGENT_ID` must be a current agent's `name:version`, not a classic `asst_...` identifier. See [model and migration settings](deploy_customization.md#customizing-model-deployments).
 
 ## Running the Development Server
+
+First build any frontend changes, then initialise agent resources only if needed. The resource-initialisation step is separate from starting the local web server.
+
+Keep the selected project, agent name and version visible in your local configuration. Stop if they do not match your approved test environment.
 
 ### 1. Build Frontend (Optional)
 
@@ -60,17 +76,21 @@ If you have changes in `src/frontend`, build the React application:
 ```shell
 cd src/frontend
 pnpm build
+cd ../..
 ```
 
 The build output will be placed in the `../api/static/react` directory, where the backend can serve it.
 
-### 2. Test Agent Configuration (Optional)
+### 2. Initialise Agent Resources When Needed
 
-If you have changes in `gunicorn.conf.py`, test the agent configuration:
+Running `gunicorn.conf.py` is not a configuration-only test: it connects to Azure and can create an agent version, upload files and create a vector store. Run it only against your approved disposable deployment when you need to initialise resources.
+
+The initializer first reuses an explicitly configured agent version or the latest version with the configured name. It creates a version only when none is found and no explicit reference was supplied.
 
 ```shell
 cd src
 python gunicorn.conf.py    
+cd ..
 ```
 
 ### 3. Start the Server
@@ -87,6 +107,8 @@ python -m uvicorn "api.main:create_app" --factory --reload
 Click '<http://127.0.0.1:8000>' in the terminal, which should open a new tab in the browser. Enter your message in the box to test the agent.
 
 ## Frontend Development and Customization
+
+Change one behaviour at a time and compare it with the original. Rebuild the frontend before expecting changes to appear in the interface served by Python.
 
 If you want to modify the frontend application, the key component to understand is `src/frontend/src/components/agents/AgentPreview.tsx`. This component handles:
 
@@ -111,6 +133,10 @@ Start with `AgentPreview.tsx` to understand how the frontend communicates with t
 
 ## Agent Instructions and Tools Customization
 
+An agent version contains its instructions, model and tools. Changing application files does not edit an already published version.
+
+Use the startup code below to understand how a new version is created, and keep a known working version available while you verify changes.
+
 ### Creating New Agents
 
 To customize agent instructions or tools when creating **new agents**, modify the agent creation logic in `src/gunicorn.conf.py`:
@@ -121,49 +147,39 @@ To customize agent instructions or tools when creating **new agents**, modify th
 
 ### Modifying Existing Agents
 
-**Important**: If you want to modify an **existing agent** that's already deployed, it's recommended to use the **Azure AI Foundry UI** instead of the script:
+The current Microsoft Foundry API creates immutable agent versions. Publish and verify a new version instead of assuming that an existing version can be edited in place. Select the intended version explicitly using `AZURE_EXISTING_AGENT_ID=name:version`, then restart the app.
 
-1. Go to your Azure AI Foundry project
-2. Navigate to the Agents section
-3. Select your agent
-4. Update instructions, tools, or settings directly in the UI
-
-The current API creates immutable agent versions. Select the intended version explicitly using `AZURE_EXISTING_AGENT_ID=name:version`, then restart the app. Conversations are separate resources; classic thread history is not migrated. The `/agent` response, chat endpoints, cookies, citation display, and SSE event types remain compatible with the existing frontend.
+Conversations are separate resources; classic thread history is not migrated. The `/agent` response, chat endpoints, cookies, citation display, and SSE event types remain compatible with the existing frontend.
 
 Conversation items do not always include a creation timestamp. In that case history returns an empty `created_at` string instead of inventing a message time.
 
 ## File Management and Agent Recreation
 
+Choose the grounding tool before preparing your data. File Search uploads original files to a vector store; Azure AI Search uses a separately managed search index.
+
+Keep data updates deliberate and test answers and citations before switching versions. Creating another agent is not a substitute for updating an existing search index.
+
 ### Adding or Updating Files
 
-If you want to add new files to the `src/files/` folder or update the embedded data in `src/data/embeddings.csv` that your agent uses, **you must do this BEFORE agent creation**. The agent creation process in `src/gunicorn.conf.py` uploads and embeds files during initialization.
+Prepare files in `src/files/` before creating a new File Search vector store. For Azure AI Search, the bundled precomputed vectors are in `src/api/data/embeddings.csv`; they are uploaded only when the configured search index is first created.
 
 **Two types of files are processed:**
 - **Individual Files**: Files in `src/files/` directory (used for file search)
-- **Embedded Data**: Pre-computed embeddings in `src/data/embeddings.csv` (used for Azure AI Search when enabled)
+- **Embedded Data**: Pre-computed embeddings in `src/api/data/embeddings.csv` (used for Azure AI Search when enabled)
 
 ### Important File Update Workflow
 
-1. **Before Agent Creation**: Add or update files in `src/files/` directory and/or update `src/data/embeddings.csv`
-2. **Agent Creation**: Run the agent creation process (via local development or deployment)
-3. **Files Embedded**: Files are uploaded and embedded into the agent's knowledge base
+1. **Prepare the data**: Update the original files or generate matching precomputed vectors, depending on the selected grounding tool.
+2. **Plan the update**: Decide which new agent version/vector store or search index will use the data. Keep existing references until the replacement is verified.
+3. **Initialise and verify**: Use only your approved disposable project and test answers and citations against the updated source.
 
 ### If You Need to Update Files After Agent Creation
 
-If you've already created an agent and need to add or update files or embeddings data, you have two options:
+Restarting the server or running `azd deploy` does not force recreation: startup reuses an existing agent version. Do not delete a working agent merely to make startup take another code path.
 
-#### Option 1: Delete and Recreate Agent (Recommended)
-1. Go to your **Azure AI Foundry UI**
-2. Navigate to the **Agents** section
-3. **Delete the existing agent**
-4. Update files in `src/files/` directory and/or `src/data/embeddings.csv`
-5. **Restart your local development server** or **run `azd deploy`** again
-6. The agent will be recreated with the updated files
+For an isolated File Search experiment, choose a new, unused `AZURE_AI_AGENT_NAME` and remove an explicit `AZURE_EXISTING_AGENT_ID` from the configuration used by that process. The initializer can then create a version with a new vector store from the updated files. Verify it before directing other consumers to that version.
 
-#### Option 2: Force Recreation via Deployment
-1. Update files in `src/files/` directory and/or `src/data/embeddings.csv`
-2. Run `azd deploy` again
-3. This will trigger the agent recreation process with updated files
+For Azure AI Search, a new agent name does not refresh an existing index. Review an explicit index-data update or use a separate index, keeping its model and vector dimensions consistent. Follow the [Azure AI Search setup guide](ai_search.md) rather than assuming that redeployment uploads the CSV again.
 
 ### Why This is Necessary
 
@@ -174,15 +190,19 @@ If you've already created an agent and need to add or update files or embeddings
 
 ### Agent Behavior After Creation
 
-**Important**: Once an agent has been created and is being used by the application, it operates in a **read-only mode** for file operations:
+**Important**: The running application does not watch or automatically reingest its data files. This is application behaviour, not a read-only permission enforced by Foundry:
 
 - **No File Upload**: The agent will NOT upload new files from the `src/files/` directory
 - **No Vector Store Creation**: It will NOT create new vector stores for additional files
 - **No Reindexing**: It will NOT reindex or re-embed files, even if they've been modified
-- **No Embeddings Update**: It will NOT process updates to `src/data/embeddings.csv` for Azure AI Search
+- **No Embeddings Update**: It will NOT automatically process updates to `src/api/data/embeddings.csv` for an existing Azure AI Search index
 - **Uses Existing Resources**: The agent continues to use only the files, vector stores, and search indexes that were created during its initial setup
 
-This means that any changes you make to files in `src/files/` or updates to `src/data/embeddings.csv` after the agent is created will be completely ignored by the running agent. The agent initialization logic in `src/gunicorn.conf.py` only runs during the initial agent creation process, not during normal application operation.
+Changes to `src/files/` or `src/api/data/embeddings.csv` require a deliberate data update; the running agent does not discover them automatically. The startup initializer runs on process startup, but the creation/upload path is skipped when the configured agent version already exists.
 
 **Best Practice**: Plan your file structure and content before creating agents to minimize the need for recreation.
+
+When finished, stop the local server. If you created a disposable workshop deployment, review the [deployment cleanup procedure](deployment.md#clean-up) and run `azd down --force --purge` from the intended project/environment only. This deletes Azure resources; never use it against a shared environment.
+
+For guided hands-on practice, continue with [Chapter 2: AI-First Development in AZD for Beginners](https://github.com/microsoft/AZD-for-beginners/blob/main/docs/chapter-02-ai-development/README.md) and [Chapter 3: Configuration and Authentication](https://github.com/microsoft/AZD-for-beginners/blob/main/docs/chapter-03-configuration/README.md). This repository is the sandbox template, not the full course.
 
