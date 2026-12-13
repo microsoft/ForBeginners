@@ -7,7 +7,7 @@ import os
 import tempfile
 import unittest
 from types import ModuleType, SimpleNamespace
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, Mock, call, patch
 from azure.identity.aio import DefaultAzureCredential
 
 from api.search_index_manager import SearchIndexManager
@@ -192,22 +192,24 @@ class TestSearchIndexManager(unittest.IsolatedAsyncioTestCase):
 
     async def test_build_embeddings_file_mock(self):
         """Generate grounded CSV rows using the current OpenAI embeddings API."""
-        sentences = [
-            f"This is {v} sentence." for v in [
-                'first', 'second', 'third', 'forth', 'fifth']]
-        for size in (2, 4):
-            with self.subTest(sentences_per_embedding=size):
+        for size, count in ((2, 5), (4, 5), (1, 2001)):
+            with self.subTest(sentences_per_embedding=size, sentence_count=count):
+                sentences = [
+                    f"This is sentence {i} with information about Contoso products and their specifications."
+                    for i in range(count)
+                ]
                 chunks = [
                     ' '.join(sentences[i:i+size])
                     for i in range(0, len(sentences), size)
                 ]
                 embedding_client = AsyncMock()
-                embedding_client.embeddings.create.return_value = SimpleNamespace(
-                    data=[
+                embedding_client.embeddings.create.side_effect = [
+                    SimpleNamespace(data=[
                         SimpleNamespace(embedding=[i, i])
-                        for i in range(len(chunks))
-                    ]
-                )
+                        for i in range(start, min(start + 2000, len(chunks)))
+                    ])
+                    for start in range(0, len(chunks), 2000)
+                ]
                 rag = SearchIndexManager(
                     endpoint=self.search_endpoint,
                     credential=AsyncMock(),
@@ -220,14 +222,21 @@ class TestSearchIndexManager(unittest.IsolatedAsyncioTestCase):
                     embedding_client=embedding_client
                 )
                 tokenizer = ModuleType("nltk.tokenize")
-                tokenizer.sent_tokenize = Mock(return_value=sentences)
+                tokenizer.sent_tokenize = Mock(side_effect=lambda line: line.split('|'))
                 nltk = ModuleType("nltk")
                 nltk.download = Mock(side_effect=AssertionError("Unexpected download"))
                 with tempfile.TemporaryDirectory() as d:
-                    with open(os.path.join(d, 'input.md'), 'w', encoding='utf-8') as f:
-                        f.write(' '.join(sentences))
+                    files = {'input.md': sentences[:2000]}
+                    if count > 2000:
+                        files['last.md'] = sentences[2000:]
+                    for name, content in files.items():
+                        with open(os.path.join(d, name), 'w', encoding='utf-8') as f:
+                            f.write('|'.join(content))
                     out_file = os.path.join(d, 'embeddings.csv')
-                    with patch.dict("sys.modules", {"nltk": nltk, "nltk.tokenize": tokenizer}):
+                    with patch.dict("sys.modules", {"nltk": nltk, "nltk.tokenize": tokenizer}), patch(
+                        "api.search_index_manager.glob.glob",
+                        return_value=[os.path.join(d, name) for name in files],
+                    ):
                         await rag.build_embeddings_file(d, out_file, size)
                     with open(out_file, newline='', encoding='utf-8') as fp:
                         rows = list(csv.DictReader(fp))
@@ -235,10 +244,13 @@ class TestSearchIndexManager(unittest.IsolatedAsyncioTestCase):
                     for index, row in enumerate(rows):
                         self.assertEqual(row['token'], chunks[index])
                         self.assertEqual(json.loads(row['embedding']), [index, index])
-                        self.assertEqual(row['title'], 'input.md')
-                embedding_client.embeddings.create.assert_awaited_once_with(
-                    input=chunks, dimensions=2, model="embedding-deployment"
-                )
+                        self.assertEqual(row['title'], 'input.md' if index * size < 2000 else 'last.md')
+                expected_calls = [
+                    call(input=chunks[i:i+2000], dimensions=2, model="embedding-deployment")
+                    for i in range(0, len(chunks), 2000)
+                ]
+                embedding_client.embeddings.create.assert_has_awaits(expected_calls)
+                self.assertEqual(embedding_client.embeddings.create.await_count, len(expected_calls))
                 nltk.download.assert_not_called()
 
     async def test_build_embeddings_rejects_invalid_configuration(self):

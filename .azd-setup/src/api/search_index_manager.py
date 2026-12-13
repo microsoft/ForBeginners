@@ -349,12 +349,13 @@ class SearchIndexManager:
             writer = csv.DictWriter(fp, fieldnames=['token', 'embedding', 'title'])
             writer.writeheader()
             for i in range(0, len(sentence_tokens), batch_size):
+                batch_tokens = sentence_tokens[i:i+batch_size]
                 embeddings = (await self._embedding_client.embeddings.create(
-                    input=sentence_tokens[i:i+min(batch_size, len(sentence_tokens))],
+                    input=batch_tokens,
                     dimensions=self._dimensions,
                     model=self._embedding_deployment
                 )).data
-                for token, embedding, reference in zip(sentence_tokens, embeddings, references):
+                for token, embedding, reference in zip(batch_tokens, embeddings, references[i:i+batch_size]):
                     writer.writerow({
                         'token': token,
                         'embedding': json.dumps(embedding.embedding),

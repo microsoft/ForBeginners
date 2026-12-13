@@ -15,3 +15,4 @@
 - Align fixed Python runtime dependencies across both install paths and require Python 3.11 or later.
 - Preserve upstream identity authentication during regeneration instead of enabling local key authentication.
 - Update optional embedding-file generation to the current async OpenAI API without implicit tokenizer downloads, repair its offline tests and run them in backend CI.
+- Preserve text and citation alignment across embedding batches; cover 2,001 records spanning two source files.
