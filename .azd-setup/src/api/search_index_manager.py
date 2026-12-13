@@ -1,10 +1,10 @@
 from typing import Any, Dict, Optional
 
+import asyncio
 import csv
 import glob
 import json
 import os
-import time
 
 from azure.core.credentials_async import AsyncTokenCredential
 from azure.search.documents.aio import AsyncSearchItemPaged, SearchClient 
@@ -191,7 +191,7 @@ class SearchIndexManager:
             select=['token', 'title'],
         )
         # This lag is necessary, despite it is not described in documentation.
-        time.sleep(1)
+        await asyncio.sleep(1)
         return await self._format_search_results(response)
 
     async def create_index(
@@ -325,8 +325,8 @@ class SearchIndexManager:
         sentence_tokens = []
         references = []
         globs = glob.glob(input_directory + '/*.md', recursive=True)
-        index = 0
         for fle in globs:
+            index = 0
             with open(fle, encoding='utf-8') as f:
                 for line in f:
                     line = line.strip()

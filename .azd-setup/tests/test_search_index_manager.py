@@ -1,6 +1,7 @@
 # Copyright (c) Microsoft. All rights reserved.
 # Licensed under the MIT license.
 # See LICENSE file in the project root for full license information.
+import asyncio
 import csv
 import json
 import os
@@ -189,6 +190,55 @@ class TestSearchIndexManager(unittest.IsolatedAsyncioTestCase):
                 mock_serch_client.search.assert_called_once()
                 self.assertEqual(search_result,
                                  "a, source: a.txt\n------\nb, source: b.txt")
+
+    async def test_search_yields_during_delay(self):
+        rag = self._get_mock_rag(AsyncMock())
+        rag._index = Mock()
+        rag._client = AsyncMock()
+        rag._client.search.return_value = MockAsyncIterator([
+            {'token': 'result', 'title': 'source.md'}
+        ])
+
+        search_task = asyncio.create_task(rag.search('test'))
+        await asyncio.sleep(0)
+        self.assertFalse(search_task.done(), "Search blocked the event loop")
+        self.assertEqual(await search_task, "result, source: source.md")
+
+    async def test_embeddings_keep_file_boundaries(self):
+        embedding_client = AsyncMock()
+        embedding_client.embeddings.create.return_value = SimpleNamespace(data=[
+            SimpleNamespace(embedding=[1]),
+            SimpleNamespace(embedding=[2]),
+            SimpleNamespace(embedding=[3]),
+            SimpleNamespace(embedding=[4]),
+        ])
+        rag = self._get_mock_rag(embedding_client)
+        tokenizer = ModuleType("nltk.tokenize")
+        tokenizer.sent_tokenize = Mock(side_effect=lambda line: line.split('|'))
+        with tempfile.TemporaryDirectory() as d:
+            first = os.path.join(d, 'first.md')
+            second = os.path.join(d, 'second.md')
+            with open(first, 'w', encoding='utf-8') as f:
+                f.write('First sentence.|Second sentence.|Another first-file sentence.')
+            with open(second, 'w', encoding='utf-8') as f:
+                f.write('Third sentence.|Fourth sentence.|Fifth sentence.')
+            output = os.path.join(d, 'embeddings.csv')
+            with patch.dict("sys.modules", {"nltk": ModuleType("nltk"), "nltk.tokenize": tokenizer}), patch(
+                "api.search_index_manager.glob.glob", return_value=[first, second]
+            ):
+                await rag.build_embeddings_file(d, output, sentences_per_embedding=2)
+            with open(output, newline='', encoding='utf-8') as fp:
+                rows = list(csv.DictReader(fp))
+
+        self.assertEqual(
+            [(row['token'], row['title']) for row in rows],
+            [
+                ('First sentence. Second sentence.', 'first.md'),
+                ('Another first-file sentence.', 'first.md'),
+                ('Third sentence. Fourth sentence.', 'second.md'),
+                ('Fifth sentence.', 'second.md'),
+            ],
+        )
 
     async def test_build_embeddings_file_mock(self):
         """Generate grounded CSV rows using the current OpenAI embeddings API."""
