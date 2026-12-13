@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Preserve products with colliding catalogue filenames and align mocked quota responses with the current model defaults.
+- Include dataset and historical evaluation Python samples in the custom CodeQL configuration alongside the hidden application; applying this configuration to default setup still requires maintainer action.
 
 - Clarify that ForBeginners is a sandbox and link its workshop pages to the structured AZD for Beginners course.
 - Update current-product terminology, prerequisites, costs, cleanup and security guidance.

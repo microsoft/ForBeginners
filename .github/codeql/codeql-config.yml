@@ -2,6 +2,10 @@ name: Workshop application
 paths:
   - '.azd-setup/src'
   - '.azd-setup/scripts'
+  - '.azd-setup/tests'
+  - '.azd-setup/evals'
+  - '.azd-setup/airedteaming'
+  - 'data'
   - 'scripts'
 paths-ignore:
   - '**/node_modules/**'
